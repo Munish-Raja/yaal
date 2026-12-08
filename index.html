@@ -679,7 +679,7 @@ a.btn.slim{text-decoration:none}
       <div class="chips" id="sstat"></div>
       <div class="chips" id="ssize"></div>
       <div class="chips" id="slot"></div>
-      <div class="ssumrow"><div class="small mute" id="ssum"></div><button class="btn gold slim" id="labelsbtn"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6v12M7 6v12M10 6v12M14 6v12M17 6v12M20 6v12"/></svg>Labels</button><button class="btn slim" id="ledgerbtn"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 4h11l3 3v13H5z"/><path d="M8 10h8M8 14h8M8 18h5"/></svg>Ledger</button></div>
+      <div class="ssumrow"><div class="small mute" id="ssum"></div><button class="btn gold slim" id="labelsbtn"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6v12M7 6v12M10 6v12M14 6v12M17 6v12M20 6v12"/></svg>Labels</button><button class="btn slim" id="ledgerbtn"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 4h11l3 3v13H5z"/><path d="M8 10h8M8 14h8M8 18h5"/></svg>Stock report</button></div>
       <div class="list" id="plist"></div>
     </div>
     <div id="stock-i" style="display:none">
@@ -819,6 +819,11 @@ a.btn.slim{text-decoration:none}
         <div class="syncdetails" id="syncdetails"></div>
       </div>
       <div class="photoline" id="photoline"></div>
+    </div>
+    <h3>Reports</h3>
+    <div class="card">
+      <p class="small mute" style="margin-top:0">Stock report: opening stock, stock in, sales and closing stock for any dates, lot or category. Account statement: cash in hand and bank, entry by entry.</p>
+      <div class="btns"><button class="btn gold" id="rep-stock">Stock report (ledger)</button><button class="btn" id="rep-acct">Account statement</button></div>
     </div>
     <h3>Excel</h3>
     <div class="card">
@@ -3243,7 +3248,7 @@ function stockLedger(from, to, lot, cat) {
 function ledgerForm() {
   const lots = allLots(), cats = [...new Set([...products.values()].map(p => p.category))].sort();
   const m0 = todayStr().slice(0, 8) + '01';
-  openSheet('<h2>Stock ledger</h2><p class="small mute" style="margin-top:-6px">Opening stock, stock in, sales and closing stock for each product between two dates.</p>' +
+  openSheet('<h2>Stock report (ledger)</h2><p class="small mute" style="margin-top:-6px">Opening stock, stock in, sales and closing stock for each product between two dates.</p>' +
     '<div class="chips" id="lg-quick" style="margin-top:6px">' + [['month', 'This month'], ['last', 'Last month'], ['fy', 'This FY'], ['all', 'All time']].map(([k, l]) => '<button type="button" class="chip" data-q="' + k + '">' + l + '</button>').join('') + '</div>' +
     '<div class="grid2"><div><label for="lg-from">From</label><input id="lg-from" type="date" value="' + m0 + '"></div><div><label for="lg-to">To</label><input id="lg-to" type="date" value="' + todayStr() + '"></div>' +
     '<div><label for="lg-lot">Lot</label><select id="lg-lot"><option value="All">All lots</option>' + lots.map(l => '<option value="' + esc(l) + '"' + (l === lotFilter ? ' selected' : '') + '>' + esc(lotLabel(l)) + '</option>').join('') + (lots.length ? '<option value="">No lot</option>' : '') + '</select></div>' +
@@ -3291,6 +3296,7 @@ function ledgerForm() {
   upd();
 }
 $('#ledgerbtn').onclick = ledgerForm;
+$('#rep-stock').onclick = ledgerForm;
 
 /* ---------- cash in hand & bank account ---------- */
 const ACCTS = {cash: 'Cash in hand', bank: 'Bank account'};
@@ -3401,6 +3407,7 @@ function acctForm(kind, x) {
 $('#acctadj').onclick = () => acctForm('adjust');
 $('#accttr').onclick = () => acctForm('transfer');
 $('#acctdl').onclick = () => statementForm();
+$('#rep-acct').onclick = () => statementForm();
 function statementForm() {
   const m0 = todayStr().slice(0, 8) + '01';
   openSheet('<h2>Account statement</h2><div class="chips" id="st-quick">' + [['month', 'This month'], ['last', 'Last month'], ['fy', 'This FY']].map(([k, l]) => '<button type="button" class="chip" data-q="' + k + '">' + l + '</button>').join('') + '</div>' +
