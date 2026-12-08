@@ -3274,8 +3274,11 @@ function stockLedger(from, to, lot, cat) {
     if (m.type === 'Opening stock') r.added += m.inQ; else if (m.type === 'Stock in') r.inQ += m.inQ; else r.sold += m.outQ;
     const b = (bal.get(m.sku) || 0) + m.inQ - m.outQ; bal.set(m.sku, b); period.push(Object.assign({}, m, {bal: b, p: r.p}));
   }
-  const rows = [...row.values()].map(r => Object.assign(r, {close: r.open + r.added + r.inQ - r.sold})).sort((a, b) => a.p.sku.localeCompare(b.p.sku));
-  const tot = rows.reduce((a, r) => { a.open += r.open; a.added += r.added; a.inQ += r.inQ; a.sold += r.sold; a.close += r.close; a.openV += Math.max(0, r.open) * num(r.p.cost); a.closeV += Math.max(0, r.close) * num(r.p.cost); return a; }, {open: 0, added: 0, inQ: 0, sold: 0, close: 0, openV: 0, closeV: 0});
+  // like the dashboard: a product can't have fewer than 0 pieces, so stock below zero counts as 0
+  const rows = [...row.values()].map(r => { const raw = r.open + r.added + r.inQ - r.sold, open = Math.max(0, r.open), close = Math.max(0, raw);
+    return Object.assign(r, {open, close, adj: close - (open + r.added + r.inQ - r.sold)}); }).sort((a, b) => a.p.sku.localeCompare(b.p.sku));
+  const tot = rows.reduce((a, r) => { a.open += r.open; a.added += r.added; a.inQ += r.inQ; a.sold += r.sold; a.close += r.close; a.adj += r.adj; if (r.close > 0) a.closeItems++;
+    a.openV += r.open * num(r.p.cost); a.closeV += r.close * num(r.p.cost); return a; }, {open: 0, added: 0, inQ: 0, sold: 0, close: 0, adj: 0, closeItems: 0, openV: 0, closeV: 0});
   return {rows, period, tot};
 }
 function ledgerForm() {
@@ -3292,7 +3295,8 @@ function ledgerForm() {
     const f = $('#lg-from').value || '0000-00-00', t = $('#lg-to').value || '9999-12-31';
     if (t < f) { $('#lg-sum').innerHTML = '<p class="lockerr">The end date is before the start date.</p>'; return; }
     const L = stockLedger(f, t, $('#lg-lot').value, $('#lg-cat').value), T = L.tot;
-    $('#lg-sum').innerHTML = '<div class="lgflow"><div><span>Opening</span><b>' + T.open + '</b><small>' + R0(T.openV) + '</small></div><i>+</i><div><span>Added / in</span><b>' + (T.added + T.inQ) + '</b><small>' + (T.added ? T.added + ' new · ' : '') + T.inQ + ' stock in</small></div><i>−</i><div><span>Sold</span><b>' + T.sold + '</b><small>pieces</small></div><i>=</i><div class="cl"><span>Closing</span><b>' + T.close + '</b><small>' + R0(T.closeV) + '</small></div></div>' +
+    $('#lg-sum').innerHTML = '<div class="lgflow"><div><span>Opening</span><b>' + T.open + '</b><small>' + R0(T.openV) + '</small></div><i>+</i><div><span>Added / in</span><b>' + (T.added + T.inQ) + '</b><small>' + (T.added ? T.added + ' new · ' : '') + T.inQ + ' stock in</small></div><i>−</i><div><span>Sold</span><b>' + T.sold + '</b><small>pieces</small></div><i>=</i><div class="cl"><span>Closing</span><b>' + T.close + '</b><small>' + T.closeItems + ' items · ' + R0(T.closeV) + '</small></div></div>' +
+      (T.adj ? '<p class="small" style="color:#9A6B00;font-weight:600;margin:6px 0 0">Includes ' + T.adj + ' pcs sold beyond the recorded stock: those products count as 0 pieces, not less than 0 (same as the dashboard).</p>' : '') +
       '<p class="small mute" style="margin:6px 0 0">' + L.rows.length + ' products · ' + L.period.length + ' movements in the period. Values at today\'s cost price.</p>';
   };
   ['#lg-from', '#lg-to', '#lg-lot', '#lg-cat'].forEach(id => $(id).addEventListener('change', upd));
@@ -3307,14 +3311,14 @@ function ledgerForm() {
       const fromTxt = f === '0000-00-00' ? 'the start' : nice(f), title = 'Stock ledger ' + fromTxt + ' to ' + nice(t) + (lot !== 'All' ? ' · ' + lotLabel(lot) : '') + (cat !== 'All' ? ' · ' + cat : '');
       const byCat = new Map(); for (const r of L.rows) { const c = byCat.get(r.p.category) || {open: 0, added: 0, inQ: 0, sold: 0, close: 0, closeV: 0}; c.open += r.open; c.added += r.added; c.inQ += r.inQ; c.sold += r.sold; c.close += r.close; c.closeV += Math.max(0, r.close) * num(r.p.cost); byCat.set(r.p.category, c); }
       const sum = [[S.name || 'YAAL Clothing Brand'], [title], ['Downloaded ' + new Date().toLocaleString('en-IN') + (me ? ' by ' + (me.name || me.username) : '')], [],
-        ['', 'Pieces', 'Value at cost (₹)'], ['Opening stock on ' + fromTxt, T.open, r2(T.openV)], ['+ New products added', T.added, ''], ['+ Stock in (purchases)', T.inQ, ''], ['− Sold', T.sold, ''], ['= Closing stock on ' + nice(t), T.close, r2(T.closeV)], [],
+        ['', 'Pieces', 'Value at cost (₹)'], ['Opening stock on ' + fromTxt, T.open, r2(T.openV)], ['+ New products added', T.added, ''], ['+ Stock in (purchases)', T.inQ, ''], ['− Sold', T.sold, '']].concat(T.adj ? [['+ Sold beyond recorded stock (counted as 0, not below 0)', T.adj, '']] : []).concat([['= Closing stock on ' + nice(t) + ' (' + T.closeItems + ' items)', T.close, r2(T.closeV)], [],
         ['By category', 'Opening', 'New products', 'Stock in', 'Sold', 'Closing', 'Closing value (₹)'], ...[...byCat.entries()].sort().map(([c, v]) => [c, v.open, v.added, v.inQ, v.sold, v.close, r2(v.closeV)]), [],
-        ['Values use each product\'s current cost price. Opening stock of a product counts from the day it was added or imported.']];
+        ['Values use each product\'s current cost price. Opening stock of a product counts from the day it was added or imported. A product never counts as less than 0 pieces.']]);
       const ws1 = X.utils.aoa_to_sheet(sum); ws1['!cols'] = [{wch: 34}, {wch: 12}, {wch: 14}, {wch: 10}, {wch: 8}, {wch: 10}, {wch: 16}];
       X.utils.book_append_sheet(wb, ws1, 'Summary');
-      const led = L.rows.filter(r => r.open || r.added || r.inQ || r.sold || r.close).map(r => ({SKU: r.p.sku, Product: r.p.name, Category: r.p.category, Lot: normLot(r.p.lot), Size: r.p.size, 'Opening Qty': r.open, 'New Product Qty': r.added, 'Stock In': r.inQ, Sold: r.sold, 'Closing Qty': r.close,
+      const led = L.rows.filter(r => r.open || r.added || r.inQ || r.sold || r.close).map(r => ({SKU: r.p.sku, Product: r.p.name, Category: r.p.category, Lot: normLot(r.p.lot), Size: r.p.size, 'Opening Qty': r.open, 'New Product Qty': r.added, 'Stock In': r.inQ, Sold: r.sold, 'Sold Beyond Stock': r.adj || '', 'Closing Qty': r.close,
         'Cost Price': num(r.p.cost), 'Opening Value': r2(Math.max(0, r.open) * num(r.p.cost)), 'Closing Value': r2(Math.max(0, r.close) * num(r.p.cost)), 'Selling Price': num(r.p.price)}));
-      led.push({SKU: 'TOTAL', 'Opening Qty': T.open, 'New Product Qty': T.added, 'Stock In': T.inQ, Sold: T.sold, 'Closing Qty': T.close, 'Opening Value': r2(T.openV), 'Closing Value': r2(T.closeV)});
+      led.push({SKU: 'TOTAL', 'Opening Qty': T.open, 'New Product Qty': T.added, 'Stock In': T.inQ, Sold: T.sold, 'Sold Beyond Stock': T.adj, 'Closing Qty': T.close, 'Opening Value': r2(T.openV), 'Closing Value': r2(T.closeV)});
       const ws2 = X.utils.json_to_sheet(led); ws2['!cols'] = [{wch: 14}, {wch: 46}, {wch: 18}, {wch: 6}, {wch: 8}, {wch: 11}, {wch: 14}, {wch: 9}, {wch: 7}, {wch: 11}, {wch: 10}, {wch: 13}, {wch: 13}, {wch: 12}];
       X.utils.book_append_sheet(wb, ws2, 'Stock Ledger');
       const mv = L.period.map(m => ({Date: m.date === '0000-00-00' ? '' : m.date, SKU: m.sku, Product: m.p.name, Lot: normLot(m.p.lot), Type: m.type, Reference: m.ref, In: m.inQ || '', Out: m.outQ || '', 'Balance After': m.bal, 'Entered By': m.by}));
