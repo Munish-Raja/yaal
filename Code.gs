@@ -32,7 +32,7 @@ function setup() {
     ['Next step', 'Deploy > New deployment > Web app. Execute as: Me. Who has access: Anyone. Copy the Web app URL into the app.'],
     ['Keep the key private', 'Anyone with the Web app URL AND this key can read and change your shop data.'],
     ['To change the key', 'Run resetKey() in Apps Script, then reconnect every phone.'],
-    ['Editing in the sheet', 'You can change the visible columns, add rows or delete rows in Products, Sales, Purchases, Expenses, Users and App Settings. Passwords are never shown in the sheet (only a scrambled check value inside the hidden Data column). Phones pick the change up within about 10 seconds. Do not edit the hidden Rev / Data columns.'],
+    ['Editing in the sheet', 'You can change the visible columns, add rows or delete rows in Products, Sales, Purchases, Expenses, Accounts, Users and App Settings. Passwords are never shown in the sheet (only a scrambled check value inside the hidden Data column). Phones pick the change up within about 10 seconds. Do not edit the hidden Rev / Data columns.'],
     ['Product photos', 'Saved privately in the Google Drive folder "YAAL Product Photos" (only you can open it in Drive; the app loads them through this script).']
   ]);
   st.getRange('A1').setFontWeight('bold').setFontSize(14);
@@ -53,7 +53,7 @@ function resetKey() {
 var SHEETS = {
   products: {tab: 'Products', cols: [
     ['SKU', 'sku'], ['Product Name', 'name'], ['Category', 'category'], ['Fabric', 'fabric'], ['Colour', 'colour'],
-    ['Size', 'size'], ['Cost Price', 'cost'], ['Selling Price', 'price'], ['Opening Stock', 'opening'], ['Reorder Level', 'reorder']]},
+    ['Size', 'size'], ['Cost Price', 'cost'], ['Selling Price', 'price'], ['Opening Stock', 'opening'], ['Reorder Level', 'reorder'], ['Lot', 'lot']]},
   sales: {tab: 'Sales', cols: [
     ['Invoice', 'invoice'], ['Date', 'date'], ['Customer', 'customer'], ['Phone', 'phone'], ['Payment', 'pay'], ['Channel', 'channel'],
     ['Pieces', 'qty'], ['Taxable Value', 'taxable'], ['GST', 'gst'], ['Bill Total', 'total'], ['Items', itemsText], ['Created By', 'createdByName']]},
@@ -63,19 +63,21 @@ var SHEETS = {
   expenses: {tab: 'Expenses', cols: [
     ['Date', 'date'], ['Type', 'type'], ['Category', 'category'], ['Description', 'note'], ['Paid To', 'vendor'], ['Amount', 'amount'],
     ['Paid By', 'paidByName'], ['Payment', 'pay'], ['Settled With', 'toName'], ['Split', splitText], ['Created By', 'createdByName']]},
+  accounts: {tab: 'Accounts', cols: [
+    ['Date', 'date'], ['Type', 'type'], ['Account', 'acct'], ['From', 'from'], ['To', 'to'], ['Amount', 'amount'], ['Note', 'note'], ['Created By', 'createdByName']]},
   users: {tab: 'Users', cols: [
     ['Username', 'username'], ['Full Name', 'name'], ['Role', 'role'], ['Active', 'active'], ['Phone', 'phone'], ['Email', 'email'],
     ['Designation', 'designation'], ['Date of Joining', 'joined'], ['Address', 'address'], ['Emergency Contact', 'emergency']]},
   config: {tab: 'App Settings', cols: [['Business Name', 'name'], ['GST Registered', 'gstReg'], ['Invoice Prefix', 'prefix']]}
 };
-var TEXT_KEYS = {phone: 1, ref: 1, sku: 1, invoice: 1, emergency: 1, username: 1};
+var TEXT_KEYS = {phone: 1, ref: 1, sku: 1, invoice: 1, emergency: 1, username: 1, lot: 1};
 var DELETED_TAB = '_deleted';
 
 
 /* ------------------------------------------------------------------ web app */
 function doGet() { return out({ok: true, app: 'boutique-stock'}); }
 
-var SCRIPT_VERSION = 7;
+var SCRIPT_VERSION = 8;
 
 function doPost(e) {
   try { return handle(e); }
@@ -390,7 +392,7 @@ function syncEditedRows(range) {
       try { data = raw ? JSON.parse(raw) : {}; } catch (x) { data = {}; }
       var isNew = !raw;
       if (!id) {
-        id = (coll === 'purchases' || coll === 'expenses') ? 'sheet' + new Date().getTime().toString(36) + i : String(row[1]).trim();
+        id = (coll === 'purchases' || coll === 'expenses' || coll === 'accounts') ? 'sheet' + new Date().getTime().toString(36) + i : String(row[1]).trim();
         if (!id) continue;
         sh.getRange(r0 + i, 1).setValue(id);
       }
@@ -401,6 +403,7 @@ function syncEditedRows(range) {
       if (coll === 'products') { data.sku = id; if (isNew) data.createdAt = new Date().getTime(); }
       if (coll === 'sales') { data.invoice = data.invoice || id; if (!data.items) data.items = []; if (isNew) { data.createdAt = new Date().getTime(); data.fromSheet = true; } }
       if (coll === 'purchases' && isNew) data.createdAt = new Date().getTime();
+      if (coll === 'accounts' && isNew) { data.createdAt = new Date().getTime(); if (!data.type) data.type = 'adjust'; }
       if (coll === 'users') { data.username = String(data.username || id).toLowerCase(); if (!data.role) data.role = 'staff'; if (!data.active) data.active = 'Yes'; if (isNew) data.createdAt = new Date().getTime(); }
       if (coll === 'expenses') { if (!data.type) data.type = 'expense'; if (isNew) data.createdAt = new Date().getTime(); }
       rev++;
