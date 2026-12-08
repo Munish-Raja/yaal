@@ -614,6 +614,8 @@ a.btn.slim{text-decoration:none}
 .kpi.flipk::before{display:none}
 .kpi.flipk .fin{position:relative;height:100%;transform-style:preserve-3d;transition:transform .85s cubic-bezier(.22,.9,.24,1.08);will-change:transform}
 .kpi.flipk.on .fin{transform:rotateY(180deg)}
+.kpi.flipk.on .ffront,.kpi.flipk:not(.on) .fback{pointer-events:none}   /* taps go to the side you can see */
+.kpi.flipk .fback .linkbtn{display:inline-block;padding:6px 10px;margin:-6px -4px;border-radius:8px;position:relative;z-index:3}
 .kpi.flipk .fface{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;height:100%;box-sizing:border-box;backface-visibility:hidden;-webkit-backface-visibility:hidden;position:relative;overflow:hidden;box-shadow:var(--sh1,0 1px 2px rgba(8,30,17,.1),0 10px 24px -14px rgba(8,30,17,.45))}
 .kpi.flipk .fface::before{content:"";position:absolute;inset:0 0 auto;height:40%;background:linear-gradient(180deg,rgba(255,255,255,.55),transparent);pointer-events:none}
 .kpi.flipk .fface>*{position:relative;z-index:1}
