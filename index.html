@@ -605,7 +605,7 @@ a.btn.slim{text-decoration:none}
 .lgflow b{display:block;font-size:18px;color:var(--maroon);font-variant-numeric:tabular-nums}
 .lgflow small{display:block;font-size:10.5px;color:var(--mute);line-height:1.2}
 .lgflow i{font-style:normal;font-weight:700;color:var(--gold)}
-#smpnote,#negnote{display:none;margin-bottom:10px}
+#smpnote{display:none;margin-bottom:10px}
 .kpi.warnk small{color:var(--bad);font-weight:600}
 </style>
 </head>
@@ -627,7 +627,6 @@ a.btn.slim{text-decoration:none}
     <div class="today" id="today"></div>
     <button class="acctmini" id="acctmini" type="button" aria-label="Cash and bank accounts"></button>
     <div class="banner" id="smpnote"></div>
-    <div class="banner" id="negnote"></div>
     <div class="kpis" id="kpis"></div>
     <h3>Income vs expenses</h3>
     <div class="card chart" id="ch-ie"></div>
@@ -1003,37 +1002,18 @@ const itemLabel = it => (it.line ? it.line.label : discLabel(it));
 function billDiscOf(b) { return r2((b.items || []).reduce((a, it) => a + num(it.billShare), 0)); }
 function billSaved(b) { return r2((b.items || []).reduce((a, it) => a + num(it.discAmt), 0)); }
 function discLabel(it) { if (it.offer) return '🏷️ ' + it.offer + ' · ' + amt0(num(it.offerAmt != null ? it.offerAmt : it.discAmt)) + ' off'; return num(it.discAmt) > 0 ? (it.discRs != null ? amt0(it.discAmt) + ' off' : it.disc + '% off') : ''; }
-const countOf = sku => { const p = products.get(sku); return p && p.countDate ? p.countDate : ''; };
-const afterCount = (sku, date) => { const c = countOf(sku); return !c || (date || '') > c; };
 function recompute() {
   soldQty = new Map(); inQty = new Map(); stock = new Map();
-  for (const b of sales) for (const it of (b.items || [])) if (afterCount(it.sku, b.date)) soldQty.set(it.sku, (soldQty.get(it.sku) || 0) + num(it.qty));
-  for (const p of purchases) if (afterCount(p.sku, p.date)) inQty.set(p.sku, (inQty.get(p.sku) || 0) + num(p.qty));
+  for (const b of sales) for (const it of (b.items || [])) soldQty.set(it.sku, (soldQty.get(it.sku) || 0) + num(it.qty));
+  for (const p of purchases) inQty.set(p.sku, (inQty.get(p.sku) || 0) + num(p.qty));
   for (const [sku, p] of products) stock.set(sku, num(p.opening) + (inQty.get(sku) || 0) - (soldQty.get(sku) || 0));
 }
 function stockAt(date) {
   const m = new Map();
   for (const [sku, p] of products) m.set(sku, openDate(p) <= date ? num(p.opening) : 0);
-  for (const u of purchases) if ((u.date || '') <= date && m.has(u.sku) && afterCount(u.sku, u.date)) m.set(u.sku, m.get(u.sku) + num(u.qty));
-  for (const b of sales) if ((b.date || '') <= date) for (const it of b.items || []) if (m.has(it.sku) && afterCount(it.sku, b.date)) m.set(it.sku, m.get(it.sku) - num(it.qty));
+  for (const u of purchases) if ((u.date || '') <= date && m.has(u.sku)) m.set(u.sku, m.get(u.sku) + num(u.qty));
+  for (const b of sales) if ((b.date || '') <= date) for (const it of b.items || []) if (m.has(it.sku)) m.set(it.sku, m.get(it.sku) - num(it.qty));
   return m;
-}
-function negProducts() { return [...products.values()].filter(p => !p.sample && (stock.get(p.sku) || 0) < 0); }
-async function fixNegativeStock() {
-  const neg = negProducts(); if (!neg.length) { toast('No products below zero'); return; }
-  const lastSale = sku => sales.reduce((d, b) => ((b.items || []).some(it => it.sku === sku) && (b.date || '') > d ? b.date : d), '');
-  const minus = neg.filter(p => num(p.opening) < 0);
-  const txt = neg.length + ' products show less than zero stock (' + neg.reduce((a, p) => a + (stock.get(p.sku) || 0), 0) + ' pieces). Their bills were taken off a stock number that already left those pieces out. The fix keeps every bill and sets each product\'s stock back to its Opening Stock number' + (minus.length ? ' (' + minus.length + ' that say −1 become 0: ' + minus.map(p => p.sku).join(', ') + ')' : '') + '.';
-  if (!(await ask(txt, 'Fix stock'))) return;
-  try {
-    let n = 0;
-    for (const p of neg) {
-      const d = Object.assign({}, p, {countDate: lastSale(p.sku) || todayStr(), opening: Math.max(0, Math.round(num(p.opening)))});
-      stamp(d, p); await db.doc('products/' + safeId(p.sku)).set(d); n++;
-      if (n % 20 === 0) { toast('Fixed ' + n + ' of ' + neg.length); await new Promise(z => setTimeout(z, 500)); }
-    }
-    toast('Stock fixed for ' + n + ' products');
-  } catch (e) { dbFail(e); }
 }
 function reorderOf(p) { const r = num(p.reorder); return r > 0 ? r : Math.max(0, num(S.reorder)); }
 function status(p) {
@@ -1358,8 +1338,7 @@ function renderProducts() {
   $('#schips').innerHTML = cats.map(c => '<button class="chip' + (c === catFilter ? ' on' : '') + '" data-cat="' + esc(c) + '">' + esc(c) + '</button>').join('');
   const nLow = [...products.values()].filter(isLowOnly).length, nOut = [...products.values()].filter(isOut).length;
   const nNoCost = [...products.values()].filter(p => !(num(p.cost) > 0)).length;
-  const nNeg = [...products.values()].filter(p => (stock.get(p.sku) || 0) < 0).length;
-  $('#sstat').innerHTML = [['All', ''], ['Low stock', nLow], ['Out of stock', nOut]].concat(nNoCost ? [['No cost price', nNoCost]] : []).concat(nNeg ? [['Below zero', nNeg]] : []).map(([c, n]) => '<button class="chip' + (c === statFilter ? ' on' : '') + '" data-stat="' + esc(c) + '">' + esc(c) + (n !== '' ? ' · ' + n : '') + '</button>').join('');
+  $('#sstat').innerHTML = [['All', ''], ['Low stock', nLow], ['Out of stock', nOut]].concat(nNoCost ? [['No cost price', nNoCost]] : []).map(([c, n]) => '<button class="chip' + (c === statFilter ? ' on' : '') + '" data-stat="' + esc(c) + '">' + esc(c) + (n !== '' ? ' · ' + n : '') + '</button>').join('');
   const inCat = [...products.values()].filter(p => catFilter === 'All' || p.category === catFilter);
   const order = S.sizes.map(x => String(x).toUpperCase());
   const sizes = [...new Set(inCat.map(p => String(p.size || '').trim()).filter(Boolean))].sort((a, b) => { const ia = order.indexOf(a.toUpperCase()), ib = order.indexOf(b.toUpperCase()); return (ia < 0 ? 999 : ia) - (ib < 0 ? 999 : ib) || a.localeCompare(b); });
@@ -1370,7 +1349,7 @@ function renderProducts() {
   const q = $('#sq').value.trim().toLowerCase();
   const list = [...products.values()].filter(p => (catFilter === 'All' || p.category === catFilter) && (sizeFilter === 'All' || String(p.size || '').trim() === sizeFilter) &&
     (lotFilter === 'All' || normLot(p.lot) === lotFilter) &&
-    (statFilter === 'All' || (statFilter === 'Low stock' ? isLowOnly(p) : statFilter === 'No cost price' ? !(num(p.cost) > 0) : statFilter === 'Below zero' ? (stock.get(p.sku) || 0) < 0 : isOut(p))) &&
+    (statFilter === 'All' || (statFilter === 'Low stock' ? isLowOnly(p) : statFilter === 'No cost price' ? !(num(p.cost) > 0) : isOut(p))) &&
     (!q || (p.name + ' ' + p.sku + ' ' + (p.colour || '') + ' ' + (p.fabric || '')).toLowerCase().includes(q))).sort((a, b) => a.sku.localeCompare(b.sku));
   let pcs = 0, val = 0, inS = 0; for (const p of list) { const s = stock.get(p.sku) || 0; if (s <= 0) continue; inS++; pcs += s; val += s * num(p.cost); }
   $('#ssum').textContent = list.length + ' products' + (inS < list.length ? ' (' + inS + ' in stock)' : '') + ' · ' + pcs.toLocaleString('en-IN') + ' pcs · ' + R0(val) + ' at cost';
@@ -1393,7 +1372,7 @@ function productForm(sku) {
     '<label class="btn slim"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/></svg>Gallery<input type="file" accept="image/*" id="f-gal" hidden></label>' +
     '<button class="btn slim danger" id="f-phdel" type="button"' + (p && p.photo ? '' : ' hidden') + '>Remove</button></div>' +
     '<div class="phstatus" id="f-phst"></div>' +
-    (p ? '<p class="small mute" style="margin-top:-6px">' + esc(p.sku) + ' · ' + (p.countDate ? 'Counted ' + num(p.opening) + ' on ' + nice(p.countDate) + ' + bought since ' : 'Opening ' + num(p.opening) + ' + bought ') + (inQty.get(sku) || 0) + ' − sold' + (p.countDate ? ' since' : '') + ' ' + (soldQty.get(sku) || 0) + ' = <b>' + cur + ' in stock</b></p>' : '') +
+    (p ? '<p class="small mute" style="margin-top:-6px">' + esc(p.sku) + ' · Opening ' + num(p.opening) + ' + bought ' + (inQty.get(sku) || 0) + ' − sold ' + (soldQty.get(sku) || 0) + ' = <b>' + cur + ' in stock</b></p>' : '') +
     '<label for="f-cat">Category</label><select id="f-cat">' + opts(S.categories.map(c => c.name), p ? p.category : S.categories[0] && S.categories[0].name) + '</select>' +
     '<label for="f-name">Product name</label><input id="f-name" value="' + esc(p ? p.name : '') + '" placeholder="e.g. Cotton Chudithar Set">' +
     '<div class="grid2"><div><label for="f-fab">Fabric</label><input id="f-fab" value="' + esc(p ? p.fabric : '') + '"></div>' +
@@ -1450,7 +1429,7 @@ function productForm(sku) {
     let newSku = p ? p.sku : ($('#f-sku').value.trim().toUpperCase() || makeSku($('#f-cat').value));
     newSku = safeId(newSku);
     if (!p && products.has(newSku)) { toast('SKU ' + newSku + ' already exists'); return; }
-    const doc = {countDate: p && p.countDate || '', sku: newSku, name, category: $('#f-cat').value, fabric: $('#f-fab').value.trim(), colour: $('#f-col').value.trim(), size: $('#f-size').value,
+    const doc = {sku: newSku, name, category: $('#f-cat').value, fabric: $('#f-fab').value.trim(), colour: $('#f-col').value.trim(), size: $('#f-size').value,
       cost: num($('#f-cost').value), price: num($('#f-price').value), opening: Math.round(num($('#f-open').value)),
       reorder: $('#f-re').value === '' ? '' : Math.round(num($('#f-re').value)), lot: normLot($('#f-lot').value), createdAt: p && p.createdAt || Date.now()};
     if (p && p.sample) doc.sample = true;
@@ -1622,7 +1601,7 @@ $('#importfile').onchange = async e => {
     const items = rows.slice(hi + 1).filter(r => String(g(r, c.name)).trim());
     if (!items.length) { toast('No products found in that file.'); return; }
     const lotsIn = c.lot >= 0 ? [...new Set(items.map(r => normLot(g(r, c.lot))).filter(Boolean))] : [];
-    if (!(await ask('Import ' + items.length + ' products' + (lotsIn.length ? ' (' + lotsIn.map(lotLabel).join(', ') + ')' : '') + '? Products with the same SKU are updated, and the stock in the file becomes their stock as of today (bills already made are not taken off again).', 'Import'))) return;
+    if (!(await ask('Import ' + items.length + ' products' + (lotsIn.length ? ' (' + lotsIn.map(lotLabel).join(', ') + ')' : '') + '? Products with the same SKU are updated. Current stock from the file becomes the opening stock.', 'Import'))) return;
     let n = 0; toast('Importing…');
     for (const r of items) {
       const cat = String(g(r, c.cat)).trim() || 'Other';
@@ -1633,7 +1612,6 @@ $('#importfile').onchange = async e => {
       const old = products.get(sku);
       if (c.lot >= 0) doc.lot = normLot(g(r, c.lot)); else if (old && old.lot) doc.lot = old.lot;
       if (old) { if (old.photo) doc.photo = old.photo; if (old.createdAt) doc.createdAt = old.createdAt; if (old.sample) doc.sample = true; }
-      if (old && (sales.some(b => (b.items || []).some(it => it.sku === sku)) || purchases.some(u => u.sku === sku))) doc.countDate = todayStr();   // the file's number is today's stock: earlier bills are already inside it
       stamp(doc, old || null);
       await db.doc('products/' + sku).set(doc); products.set(sku, doc); n++;
       if (n % 20 === 0) { toast('Imported ' + n + ' of ' + items.length); await new Promise(z => setTimeout(z, 600)); }
@@ -2368,7 +2346,7 @@ function renderHome() {
     ['Average bill', R0(cur.bs.length ? cur.bs.reduce((a, b) => a + num(b.total), 0) / cur.bs.length : 0), 'per customer'],
     ['Margin on goods', R0(gm), 'sales − product cost'],
     ['Expense entries', cur.es.length.toLocaleString('en-IN'), cur.es.length ? 'biggest: ' + (topOf(cur.es) || '-') : 'none yet'],
-    [asOf ? 'Stock value · ' + nice(asOf).slice(0, 6) : 'Stock value (cost)', R0(value), noCost ? '⚠ ' + noCost + ' item' + (noCost === 1 ? '' : 's') + ' without cost price' : pcs.toLocaleString('en-IN') + ' pcs in ' + items + ' in-stock item' + (items === 1 ? '' : 's') + ' · ' + R0(mrp) + ' at MRP'],
+    [asOf ? 'Stock value · ' + nice(asOf).slice(0, 6) : 'Stock value', R0(value), items.toLocaleString('en-IN') + ' Items - ' + pcs.toLocaleString('en-IN') + ' pcs'],
     ['Low / out of stock', low + ' / ' + out, asOf ? 'on ' + nice(asOf).slice(0, 6) + ' · ' + (items + out) + ' products' : [...products.values()].filter(p => !p.sample).length + ' products']
   ];
   $('#kpis').shtml = k.map(([l, v, s], n) => '<div class="kpi' + (n >= 4 ? ' tap' : '') + (n === 4 && noCost ? ' warnk' : '') + '"' + (n === 5 ? ' id="lowkpi" role="button" tabindex="0"' : n === 4 ? ' id="valkpi" role="button" tabindex="0"' : '') + '><span>' + l + '</span><b>' + v + '</b><small>' + esc(s) + '</small></div>').join('');
@@ -2377,10 +2355,6 @@ function renderHome() {
   $('#smpnote').style.display = smp ? 'block' : 'none';
   $('#smpnote').shtml = '<b>Sample data is still in the app</b>' + (smpV ? ' (' + R0(smpV) + ' of demo stock, left out of the stock value above)' : '') + '. Demo bills still count in sales. ' + (isAdmin() ? '<button class="linkbtn" id="smpgo" type="button">Remove sample data</button>' : 'Ask the owner to remove it in Settings.');
   const sg = $('#smpgo'); if (sg) sg.onclick = () => $('#clearsample').click();
-  const ng = negProducts();
-  $('#negnote').style.display = ng.length ? 'block' : 'none';
-  $('#negnote').shtml = '<b>' + ng.length + ' product' + (ng.length === 1 ? ' shows' : 's show') + ' less than zero stock</b> (' + ng.reduce((a, p) => a + (stock.get(p.sku) || 0), 0) + ' pieces), so they count as out of stock. This happens when bills are entered for pieces that were already left out of the stock number. ' + (isAdmin() ? '<button class="linkbtn" id="neggo" type="button">Check and fix</button>' : 'Ask the owner to fix it.');
-  const ngb = $('#neggo'); if (ngb) ngb.onclick = fixNegativeStock;
   $('#lowkpi').onclick = () => { statFilter = out ? 'Out of stock' : 'Low stock'; catFilter = 'All'; go('stock'); $('#sg-p').click(); renderProducts(); };
 
   chartIncomeExpense($('#ch-ie'));
@@ -3284,20 +3258,20 @@ $('#offerlist').addEventListener('click', e => { const b = e.target.closest('[da
 $('#addoffer').onclick = () => offerForm(null);
 
 /* ---------- stock ledger ---------- */
-const openDate = p => (p.countDate ? p.countDate : num(p.createdAt) ? ymd(new Date(num(p.createdAt))) : '0000-00-00');
+const openDate = p => (num(p.createdAt) ? ymd(new Date(num(p.createdAt))) : '0000-00-00');
 function stockLedger(from, to, lot, cat) {
   const prods = [...products.values()].filter(p => (lot === 'All' || normLot(p.lot) === lot) && (cat === 'All' || p.category === cat));
   const keep = new Map(prods.map(p => [p.sku, p])), mv = [];
-  for (const p of prods) if (num(p.opening)) mv.push({date: openDate(p), t: num(p.createdAt), sku: p.sku, type: p.countDate ? 'Stock count' : 'Opening stock', ref: (p.countDate ? 'Counted ' + nice(p.countDate) + (normLot(p.lot) ? ' · ' : '') : '') + (normLot(p.lot) ? lotLabel(normLot(p.lot)) : p.countDate ? '' : 'Product added'), inQ: num(p.opening), outQ: 0, by: p.createdByName || ''});
-  for (const u of purchases) if (keep.has(u.sku) && afterCount(u.sku, u.date)) mv.push({date: u.date || '', t: num(u.createdAt), sku: u.sku, type: 'Stock in', ref: [u.supplier, u.ref].filter(Boolean).join(' · ') || 'Purchase', inQ: num(u.qty), outQ: 0, by: u.createdByName || ''});
-  for (const b of sales) for (const it of b.items || []) if (keep.has(it.sku) && afterCount(it.sku, b.date)) mv.push({date: b.date || '', t: num(b.createdAt), sku: it.sku, type: 'Sale', ref: b.invoice + (b.customer ? ' · ' + b.customer : ''), inQ: 0, outQ: num(it.qty), by: b.createdByName || ''});
+  for (const p of prods) if (num(p.opening)) mv.push({date: openDate(p), t: num(p.createdAt), sku: p.sku, type: 'Opening stock', ref: normLot(p.lot) ? lotLabel(normLot(p.lot)) : 'Product added', inQ: num(p.opening), outQ: 0, by: p.createdByName || ''});
+  for (const u of purchases) if (keep.has(u.sku)) mv.push({date: u.date || '', t: num(u.createdAt), sku: u.sku, type: 'Stock in', ref: [u.supplier, u.ref].filter(Boolean).join(' · ') || 'Purchase', inQ: num(u.qty), outQ: 0, by: u.createdByName || ''});
+  for (const b of sales) for (const it of b.items || []) if (keep.has(it.sku)) mv.push({date: b.date || '', t: num(b.createdAt), sku: it.sku, type: 'Sale', ref: b.invoice + (b.customer ? ' · ' + b.customer : ''), inQ: 0, outQ: num(it.qty), by: b.createdByName || ''});
   mv.sort((a, b) => a.date.localeCompare(b.date) || a.t - b.t);
   const row = new Map(prods.map(p => [p.sku, {p, open: 0, added: 0, inQ: 0, sold: 0}])), bal = new Map(), period = [];
   for (const m of mv) {
     const r = row.get(m.sku);
     if (m.date < from) { r.open += m.inQ - m.outQ; bal.set(m.sku, (bal.get(m.sku) || 0) + m.inQ - m.outQ); continue; }
     if (m.date > to) continue;
-    if (m.type === 'Opening stock' || m.type === 'Stock count') r.added += m.inQ; else if (m.type === 'Stock in') r.inQ += m.inQ; else r.sold += m.outQ;
+    if (m.type === 'Opening stock') r.added += m.inQ; else if (m.type === 'Stock in') r.inQ += m.inQ; else r.sold += m.outQ;
     const b = (bal.get(m.sku) || 0) + m.inQ - m.outQ; bal.set(m.sku, b); period.push(Object.assign({}, m, {bal: b, p: r.p}));
   }
   const rows = [...row.values()].map(r => Object.assign(r, {close: r.open + r.added + r.inQ - r.sold})).sort((a, b) => a.p.sku.localeCompare(b.p.sku));
