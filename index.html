@@ -605,6 +605,8 @@ a.btn.slim{text-decoration:none}
 .lgflow b{display:block;font-size:18px;color:var(--maroon);font-variant-numeric:tabular-nums}
 .lgflow small{display:block;font-size:10.5px;color:var(--mute);line-height:1.2}
 .lgflow i{font-style:normal;font-weight:700;color:var(--gold)}
+#smpnote{display:none;margin-bottom:10px}
+.kpi.warnk small{color:var(--bad);font-weight:600}
 </style>
 </head>
 <body class="locked">
@@ -624,6 +626,7 @@ a.btn.slim{text-decoration:none}
     <div class="pcard" id="pcard"></div>
     <div class="today" id="today"></div>
     <button class="acctmini" id="acctmini" type="button" aria-label="Cash and bank accounts"></button>
+    <div class="banner" id="smpnote"></div>
     <div class="kpis" id="kpis"></div>
     <h3>Income vs expenses</h3>
     <div class="card chart" id="ch-ie"></div>
@@ -871,7 +874,7 @@ a.btn.slim{text-decoration:none}
 {
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const num = v => { const n = parseFloat(v); return isFinite(n) ? n : 0; };
+const num = v => { if (typeof v === 'number') return isFinite(v) ? v : 0; const n = parseFloat(String(v == null ? '' : v).replace(/[₹,\s]/g, '').replace(/^Rs\.?/i, '')); return isFinite(n) ? n : 0; };   // also reads "₹1,399" typed as text
 const r2 = n => Math.round(n * 100) / 100;
 const fmt0 = new Intl.NumberFormat('en-IN', {style:'currency', currency:'INR', maximumFractionDigits:0});
 const fmt2 = new Intl.NumberFormat('en-IN', {style:'currency', currency:'INR', minimumFractionDigits:2, maximumFractionDigits:2});
@@ -1004,6 +1007,13 @@ function recompute() {
   for (const b of sales) for (const it of (b.items || [])) soldQty.set(it.sku, (soldQty.get(it.sku) || 0) + num(it.qty));
   for (const p of purchases) inQty.set(p.sku, (inQty.get(p.sku) || 0) + num(p.qty));
   for (const [sku, p] of products) stock.set(sku, num(p.opening) + (inQty.get(sku) || 0) - (soldQty.get(sku) || 0));
+}
+function stockAt(date) {
+  const m = new Map();
+  for (const [sku, p] of products) m.set(sku, openDate(p) <= date ? num(p.opening) : 0);
+  for (const u of purchases) if ((u.date || '') <= date && m.has(u.sku)) m.set(u.sku, m.get(u.sku) + num(u.qty));
+  for (const b of sales) if ((b.date || '') <= date) for (const it of b.items || []) if (m.has(it.sku)) m.set(it.sku, m.get(it.sku) - num(it.qty));
+  return m;
 }
 function reorderOf(p) { const r = num(p.reorder); return r > 0 ? r : Math.max(0, num(S.reorder)); }
 function status(p) {
@@ -1327,7 +1337,8 @@ function renderProducts() {
   const cats = ['All', ...S.categories.map(c => c.name)];
   $('#schips').innerHTML = cats.map(c => '<button class="chip' + (c === catFilter ? ' on' : '') + '" data-cat="' + esc(c) + '">' + esc(c) + '</button>').join('');
   const nLow = [...products.values()].filter(isLowOnly).length, nOut = [...products.values()].filter(isOut).length;
-  $('#sstat').innerHTML = [['All', ''], ['Low stock', nLow], ['Out of stock', nOut]].map(([c, n]) => '<button class="chip' + (c === statFilter ? ' on' : '') + '" data-stat="' + esc(c) + '">' + esc(c) + (n !== '' ? ' · ' + n : '') + '</button>').join('');
+  const nNoCost = [...products.values()].filter(p => !(num(p.cost) > 0)).length;
+  $('#sstat').innerHTML = [['All', ''], ['Low stock', nLow], ['Out of stock', nOut]].concat(nNoCost ? [['No cost price', nNoCost]] : []).map(([c, n]) => '<button class="chip' + (c === statFilter ? ' on' : '') + '" data-stat="' + esc(c) + '">' + esc(c) + (n !== '' ? ' · ' + n : '') + '</button>').join('');
   const inCat = [...products.values()].filter(p => catFilter === 'All' || p.category === catFilter);
   const order = S.sizes.map(x => String(x).toUpperCase());
   const sizes = [...new Set(inCat.map(p => String(p.size || '').trim()).filter(Boolean))].sort((a, b) => { const ia = order.indexOf(a.toUpperCase()), ib = order.indexOf(b.toUpperCase()); return (ia < 0 ? 999 : ia) - (ib < 0 ? 999 : ib) || a.localeCompare(b); });
@@ -1338,7 +1349,7 @@ function renderProducts() {
   const q = $('#sq').value.trim().toLowerCase();
   const list = [...products.values()].filter(p => (catFilter === 'All' || p.category === catFilter) && (sizeFilter === 'All' || String(p.size || '').trim() === sizeFilter) &&
     (lotFilter === 'All' || normLot(p.lot) === lotFilter) &&
-    (statFilter === 'All' || (statFilter === 'Low stock' ? isLowOnly(p) : isOut(p))) &&
+    (statFilter === 'All' || (statFilter === 'Low stock' ? isLowOnly(p) : statFilter === 'No cost price' ? !(num(p.cost) > 0) : isOut(p))) &&
     (!q || (p.name + ' ' + p.sku + ' ' + (p.colour || '') + ' ' + (p.fabric || '')).toLowerCase().includes(q))).sort((a, b) => a.sku.localeCompare(b.sku));
   let pcs = 0, val = 0; for (const p of list) { const s = Math.max(0, stock.get(p.sku) || 0); pcs += s; val += s * num(p.cost); }
   $('#ssum').textContent = list.length + ' products · ' + pcs.toLocaleString('en-IN') + ' pieces · ' + R0(val) + ' at cost';
@@ -2319,18 +2330,29 @@ function renderHome() {
   const ab = acctBalances();
   $('#acctmini').shtml = '<div><span><i style="background:' + ACCT_C.cash + '"></i>Cash in hand</span><b class="' + (ab.cash < 0 ? 'neg' : '') + '">' + signR0(ab.cash) + '</b></div><div><span><i style="background:' + ACCT_C.bank + '"></i>Bank account</span><b class="' + (ab.bank < 0 ? 'neg' : '') + '">' + signR0(ab.bank) + '</b></div><em aria-hidden="true">›</em>';
   /* kpis */
-  let value = 0, pcs = 0, low = 0, out = 0;
-  for (const pr of products.values()) { const s = stock.get(pr.sku) || 0; value += Math.max(s, 0) * num(pr.cost); pcs += Math.max(s, 0); if (isOut(pr)) out++; else if (isLowOnly(pr)) low++; }
+  let value = 0, pcs = 0, low = 0, out = 0, mrp = 0, noCost = 0, smpV = 0;
+  const asOf = r.to < todayStr() ? r.to : null, atEnd = asOf ? stockAt(asOf) : null;   // past period: stock at the end of it
+  for (const pr of products.values()) {
+    const s = Math.max(0, atEnd ? (atEnd.get(pr.sku) || 0) : (stock.get(pr.sku) || 0));
+    if (pr.sample) { smpV += s * num(pr.cost); continue; }   // demo products don't count
+    value += s * num(pr.cost); mrp += s * num(pr.price); pcs += s; if (s > 0 && !(num(pr.cost) > 0)) noCost++;
+    if (isOut(pr)) out++; else if (isLowOnly(pr)) low++;
+  }
   const sold = cur.bs.reduce((a, b) => a + num(b.qty), 0), gm = cur.bs.reduce((a, b) => a + billProfit(b), 0);
   const k = [
     ['Bills', cur.bs.length.toLocaleString('en-IN'), sold + ' pieces sold'],
     ['Average bill', R0(cur.bs.length ? cur.bs.reduce((a, b) => a + num(b.total), 0) / cur.bs.length : 0), 'per customer'],
     ['Margin on goods', R0(gm), 'sales − product cost'],
     ['Expense entries', cur.es.length.toLocaleString('en-IN'), cur.es.length ? 'biggest: ' + (topOf(cur.es) || '-') : 'none yet'],
-    ['Stock value (cost)', R0(value), pcs.toLocaleString('en-IN') + ' pieces'],
+    [asOf ? 'Stock value · ' + nice(asOf).slice(0, 6) : 'Stock value (cost)', R0(value), noCost ? '⚠ ' + noCost + ' item' + (noCost === 1 ? '' : 's') + ' without cost price' : pcs.toLocaleString('en-IN') + ' pcs · ' + R0(mrp) + ' at selling price'],
     ['Low / out of stock', low + ' / ' + out, products.size + ' products']
   ];
-  $('#kpis').shtml = k.map(([l, v, s], n) => '<div class="kpi' + (n === 5 ? ' tap' : '') + '"' + (n === 5 ? ' id="lowkpi" role="button" tabindex="0"' : '') + '><span>' + l + '</span><b>' + v + '</b><small>' + esc(s) + '</small></div>').join('');
+  $('#kpis').shtml = k.map(([l, v, s], n) => '<div class="kpi' + (n >= 4 ? ' tap' : '') + (n === 4 && noCost ? ' warnk' : '') + '"' + (n === 5 ? ' id="lowkpi" role="button" tabindex="0"' : n === 4 ? ' id="valkpi" role="button" tabindex="0"' : '') + '><span>' + l + '</span><b>' + v + '</b><small>' + esc(s) + '</small></div>').join('');
+  $('#valkpi').onclick = () => { statFilter = noCost ? 'No cost price' : 'All'; catFilter = 'All'; lotFilter = 'All'; go('stock'); $('#sg-p').click(); renderProducts(); };
+  const smp = [...products.values()].some(p => p.sample) || sales.some(b => b.sample);
+  $('#smpnote').style.display = smp ? 'block' : 'none';
+  $('#smpnote').shtml = '<b>Sample data is still in the app</b>' + (smpV ? ' (' + R0(smpV) + ' of demo stock, left out of the stock value above)' : '') + '. Demo bills still count in sales. ' + (isAdmin() ? '<button class="linkbtn" id="smpgo" type="button">Remove sample data</button>' : 'Ask the owner to remove it in Settings.');
+  const sg = $('#smpgo'); if (sg) sg.onclick = () => $('#clearsample').click();
   $('#lowkpi').onclick = () => { statFilter = out ? 'Out of stock' : 'Low stock'; catFilter = 'All'; go('stock'); $('#sg-p').click(); renderProducts(); };
 
   chartIncomeExpense($('#ch-ie'));
