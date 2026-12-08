@@ -148,7 +148,8 @@ a{color:var(--maroon2)}
 @keyframes scanl{0%,100%{transform:translateY(-38px)}50%{transform:translateY(38px)}}
 .scanbox.hit .scanframe{animation:hit .5s ease-out}
 @keyframes hit{0%{border-color:#7CE0A0;box-shadow:0 0 0 999px rgba(15,74,42,.45)}100%{}}
-.ssumrow{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:2px 2px 10px}
+.ssumrow{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:2px 2px 10px;flex-wrap:wrap}
+.ssumrow #ssum{flex:1;min-width:140px}
 .btn.slim{min-height:38px;padding:0 12px;font-size:14px;border-radius:12px;white-space:nowrap;flex:none}
 .bcbox{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#fff;border:1px dashed var(--line);border-radius:12px;padding:6px 10px;margin-top:6px}
 .bcbox svg{max-width:70%;height:auto}
@@ -204,7 +205,7 @@ main[data-dir] .view.on>*{animation:none}
 .dtog:active{transform:scale(.94)}
 .bdrow{display:flex;gap:8px}.bdrow input{flex:1}.bdrow .dtog{height:46px;min-width:52px}
 .cartline .disc input{width:74px}
-#ssize:empty{display:none}
+#ssize:empty,#slot:empty{display:none}
 
 .linkbtn{background:none;border:0;padding:0;color:var(--g,#1F5A3A);font:inherit;font-weight:600;text-decoration:underline;cursor:pointer}
 .waphone{margin-top:10px;padding:10px 12px;border-radius:12px;background:#F7EFD9;border:1px solid var(--line)}
@@ -574,6 +575,36 @@ a.btn.slim{text-decoration:none}
 .ofman .chip{border-color:var(--gold);min-height:32px;font-size:13px}
 .oftagline{font-size:12.5px;font-weight:600;color:#9A6B00;margin-top:2px}
 .comprow{grid-template-columns:minmax(0,1fr) 60px 40px}
+.seg.seg3{grid-template-columns:repeat(3,1fr)}
+.acctmini{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;width:100%;margin:0 0 10px;padding:10px 12px;border-radius:16px;border:1px solid var(--line);background:var(--card);box-shadow:var(--sh2);font:inherit;color:var(--ink);text-align:left;cursor:pointer;align-items:center}
+.acctmini span{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--mute);font-weight:600}
+.acctmini span i{width:9px;height:9px;border-radius:50%;display:inline-block}
+.acctmini b{display:block;font-size:18px;font-variant-numeric:tabular-nums}
+.acctmini b.neg,.acard b.neg{color:var(--bad)}
+.acctmini em{font-style:normal;color:var(--gold);font-size:22px}
+.acards{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.acard{border-radius:18px;border:2px solid transparent;background:var(--card);box-shadow:var(--sh2);padding:12px 14px;text-align:left;font:inherit;color:var(--ink);cursor:pointer;position:relative;overflow:hidden}
+.acard::before{content:"";position:absolute;inset:0 auto 0 0;width:5px;background:var(--ac)}
+.acard.on{border-color:var(--ac)}
+.acard span{display:block;font-size:12.5px;font-weight:700;color:var(--mute)}
+.acard b{display:block;font:400 24px Marcellus,Georgia,serif;color:var(--maroon);font-variant-numeric:tabular-nums}
+.acard small{font-size:11.5px;color:var(--mute)}
+.atotal{grid-column:1/-1;text-align:right;color:var(--cream);font-size:13px;padding:2px 4px}
+.atotal b{font-size:15px;margin-left:6px}
+.acbtns{margin:10px 0 4px}
+#acctsum .kv{padding:6px 2px}
+#acctsum .kv:last-child{border-bottom:0;font-size:15px}
+#acctnote{display:none}
+.amaprow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:8px;align-items:center;margin-bottom:6px}
+.amaprow span{font-weight:600;font-size:14px}
+.ledgersum{margin-top:12px}
+.lgflow{display:grid;grid-template-columns:1fr auto 1fr auto 1fr auto 1fr;gap:4px;align-items:center;text-align:center}
+.lgflow>div{background:#FFFBF1;border:1px solid var(--line);border-radius:12px;padding:8px 4px}
+.lgflow>div.cl{background:var(--oksoft);border-color:#BFE3CC}
+.lgflow span{display:block;font-size:11px;color:var(--mute);font-weight:700}
+.lgflow b{display:block;font-size:18px;color:var(--maroon);font-variant-numeric:tabular-nums}
+.lgflow small{display:block;font-size:10.5px;color:var(--mute);line-height:1.2}
+.lgflow i{font-style:normal;font-weight:700;color:var(--gold)}
 </style>
 </head>
 <body class="locked">
@@ -592,6 +623,7 @@ a.btn.slim{text-decoration:none}
     <div class="chips perchips" id="hper" role="tablist" aria-label="Period"></div>
     <div class="pcard" id="pcard"></div>
     <div class="today" id="today"></div>
+    <button class="acctmini" id="acctmini" type="button" aria-label="Cash and bank accounts"></button>
     <div class="kpis" id="kpis"></div>
     <h3>Income vs expenses</h3>
     <div class="card chart" id="ch-ie"></div>
@@ -646,7 +678,8 @@ a.btn.slim{text-decoration:none}
       <div class="chips" id="schips"></div>
       <div class="chips" id="sstat"></div>
       <div class="chips" id="ssize"></div>
-      <div class="ssumrow"><div class="small mute" id="ssum"></div><button class="btn gold slim" id="labelsbtn"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6v12M7 6v12M10 6v12M14 6v12M17 6v12M20 6v12"/></svg>Labels</button></div>
+      <div class="chips" id="slot"></div>
+      <div class="ssumrow"><div class="small mute" id="ssum"></div><button class="btn gold slim" id="labelsbtn"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6v12M7 6v12M10 6v12M14 6v12M17 6v12M20 6v12"/></svg>Labels</button><button class="btn slim" id="ledgerbtn"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 4h11l3 3v13H5z"/><path d="M8 10h8M8 14h8M8 18h5"/></svg>Ledger</button></div>
       <div class="list" id="plist"></div>
     </div>
     <div id="stock-i" style="display:none">
@@ -675,7 +708,7 @@ a.btn.slim{text-decoration:none}
   <!-- EXPENSES -->
   <section class="view" id="v-exp">
     <div class="banner" id="enote" style="display:none"></div>
-    <div class="seg"><button id="eg-l" class="on">Expenses</button><button id="eg-s">Split &amp; settle</button></div>
+    <div class="seg seg3"><button id="eg-l" class="on">Expenses</button><button id="eg-s">Split &amp; settle</button><button id="eg-a">Accounts</button></div>
     <div id="exp-l">
       <div class="grid2"><div><label for="emonth">Month</label><input id="emonth" type="month"></div>
       <div><label for="efind">Find</label><input id="efind" type="search" placeholder="Note, shop, person"></div></div>
@@ -693,6 +726,14 @@ a.btn.slim{text-decoration:none}
       <div id="otherwrap" hidden><h3>Between others</h3><div class="list" id="otherlist"></div></div>
       <h3>Split history</h3>
       <div class="list" id="splitlist"></div>
+    </div>
+    <div id="exp-a" style="display:none">
+      <div class="banner" id="acctnote">Update the Google Sheet script to version 8 so adjustments and money moves are saved to the sheet: paste the new Code.gs, Save, then Deploy → Manage deployments → Edit → New version.</div>
+      <div class="acards" id="acctcards"></div>
+      <div class="btns acbtns"><button class="btn adminonly" id="acctadj">Adjust balance</button><button class="btn adminonly" id="accttr">Move money</button><button class="btn" id="acctdl">Statement</button></div>
+      <label for="amonth">Month</label><input id="amonth" type="month">
+      <div class="card" id="acctsum" style="margin:10px 0"></div>
+      <div class="list" id="acctlist"></div>
     </div>
   </section>
 
@@ -739,6 +780,9 @@ a.btn.slim{text-decoration:none}
       <label for="st-members">Other people who share costs (no app login)</label><input id="st-members" placeholder="e.g. Ravi (partner)">
       <label for="st-epays">Expense payment modes</label><input id="st-epays">
       <p class="small mute">Everyone in Team is listed automatically, with you shown as "Me". Add names here only for people who share costs but don't use the app. Only expenses paid by a person can be split.</p>
+      <h3>Accounts</h3>
+      <p class="small mute" style="margin-top:0">Which account each payment mode goes to. Bills add money, expenses take it out.</p>
+      <div id="acctmap"></div>
       <h3>Loyalty points</h3>
       <p class="small mute" style="margin-top:0">Customers are recognised by the phone number on the bill. Points are earned on what they pay and can be used as a discount on a later bill or paid out as cashback.</p>
       <div class="grid2">
@@ -856,7 +900,11 @@ let S = structuredClone(DEFAULTS);
 let products = new Map(), sales = [], purchases = [], expenses = [];
 let stock = new Map(), soldQty = new Map(), inQty = new Map();
 let cart = [];
-let view = 'home', stockTab = 'p', catFilter = 'All', statFilter = 'All', sizeFilter = 'All', settingsDirty = false;
+let view = 'home', stockTab = 'p', catFilter = 'All', statFilter = 'All', sizeFilter = 'All', lotFilter = 'All', settingsDirty = false;
+const normLot = v => String(v == null ? '' : v).replace(/^\s*lot\s*(no\.?|number|#)?\s*/i, '').trim();
+const lotLabel = l => (l ? (/^\d/.test(l) ? 'Lot ' + l : l) : 'No lot');
+const lotSort = (a, b) => (parseFloat(a) || 0) - (parseFloat(b) || 0) || String(a).localeCompare(String(b));
+const allLots = () => [...new Set([...products.values()].map(p => normLot(p.lot)).filter(Boolean))].sort(lotSort);
 const loaded = {settings:false, products:false, sales:false, purchases:false};
 
 /* ---------- small UI helpers ---------- */
@@ -975,7 +1023,7 @@ function makeSku(category) {
 }
 
 /* ---------- render: header + home ---------- */
-function renderAll() { recompute(); $('#brand').textContent = S.name || 'YAAL'; renderHome(); renderBillPickers(); renderCart(); renderProducts(); renderPurchases(); renderSales(); renderExpenses(); renderTeam(); renderMeCard(); renderOffersList(); if (salesTab === 'c') renderCustomers(); if (!settingsDirty) fillSettings(); setFab(); }
+function renderAll() { recompute(); $('#brand').textContent = S.name || 'YAAL'; renderHome(); renderBillPickers(); renderCart(); renderProducts(); renderPurchases(); renderSales(); renderExpenses(); renderTeam(); renderMeCard(); renderOffersList(); if (expTab === 'a') renderAccounts(); if (salesTab === 'c') renderCustomers(); if (!settingsDirty) fillSettings(); setFab(); }
 
 let heroShown = null, heroRaf = 0;
 function countUp(el, to) {
@@ -1280,19 +1328,23 @@ function renderProducts() {
   const sizes = [...new Set(inCat.map(p => String(p.size || '').trim()).filter(Boolean))].sort((a, b) => { const ia = order.indexOf(a.toUpperCase()), ib = order.indexOf(b.toUpperCase()); return (ia < 0 ? 999 : ia) - (ib < 0 ? 999 : ib) || a.localeCompare(b); });
   if (sizeFilter !== 'All' && !sizes.includes(sizeFilter)) sizeFilter = 'All';
   $('#ssize').innerHTML = sizes.length > 1 ? ['All', ...sizes].map(z => '<button class="chip' + (z === sizeFilter ? ' on' : '') + '" data-size="' + esc(z) + '">' + (z === 'All' ? 'All sizes' : esc(z)) + '</button>').join('') : '';
+  const lots = allLots(); if (lotFilter !== 'All' && lotFilter !== '' && !lots.includes(lotFilter)) lotFilter = 'All';
+  $('#slot').innerHTML = lots.length ? ['All', ...lots, ''].map(l => '<button class="chip' + (l === lotFilter ? ' on' : '') + '" data-lot="' + esc(l) + '">' + (l === 'All' ? 'All lots' : esc(lotLabel(l))) + '</button>').join('') : '';
   const q = $('#sq').value.trim().toLowerCase();
   const list = [...products.values()].filter(p => (catFilter === 'All' || p.category === catFilter) && (sizeFilter === 'All' || String(p.size || '').trim() === sizeFilter) &&
+    (lotFilter === 'All' || normLot(p.lot) === lotFilter) &&
     (statFilter === 'All' || (statFilter === 'Low stock' ? isLowOnly(p) : isOut(p))) &&
     (!q || (p.name + ' ' + p.sku + ' ' + (p.colour || '') + ' ' + (p.fabric || '')).toLowerCase().includes(q))).sort((a, b) => a.sku.localeCompare(b.sku));
   let pcs = 0, val = 0; for (const p of list) { const s = Math.max(0, stock.get(p.sku) || 0); pcs += s; val += s * num(p.cost); }
   $('#ssum').textContent = list.length + ' products · ' + pcs.toLocaleString('en-IN') + ' pieces · ' + R0(val) + ' at cost';
-  $('#plist').innerHTML = list.length ? list.map(p => { const [t, c] = status(p); return '<button class="row" data-edit="' + esc(p.sku) + '">' + thumbHtml(p) + '<div class="grow"><div class="t">' + esc(p.name) + '</div><div class="s">' + esc(p.sku) + ' · ' + esc(p.size || '-') + (p.colour ? ' · ' + esc(p.colour) : '') + (p.fabric ? ' · ' + esc(p.fabric) : '') + '</div></div><div class="r"><b>' + R0(num(p.price)) + '</b><br><span class="badge ' + c + '">' + esc(t) + '</span></div></button>'; }).join('')
+  $('#plist').innerHTML = list.length ? list.map(p => { const [t, c] = status(p); return '<button class="row" data-edit="' + esc(p.sku) + '">' + thumbHtml(p) + '<div class="grow"><div class="t">' + esc(p.name) + '</div><div class="s">' + esc(p.sku) + ' · ' + esc(p.size || '-') + (p.colour ? ' · ' + esc(p.colour) : '') + (p.fabric ? ' · ' + esc(p.fabric) : '') + (normLot(p.lot) ? ' · ' + esc(lotLabel(normLot(p.lot))) : '') + '</div></div><div class="r"><b>' + R0(num(p.price)) + '</b><br><span class="badge ' + c + '">' + esc(t) + '</span></div></button>'; }).join('')
     : '<div class="empty">' + (products.size ? 'No products match.' : 'No products yet. Tap “+ Product” to add your first one.') + '</div>';
   hydratePhotos($('#plist'));
 }
 $('#sq').addEventListener('input', renderProducts);
 $('#schips').addEventListener('click', e => { const b = e.target.closest('[data-cat]'); if (b) { catFilter = b.dataset.cat; renderProducts(); } });
 $('#ssize').addEventListener('click', e => { const b = e.target.closest('[data-size]'); if (b) { sizeFilter = b.dataset.size; renderProducts(); } });
+$('#slot').addEventListener('click', e => { const b = e.target.closest('[data-lot]'); if (b) { lotFilter = b.dataset.lot; renderProducts(); } });
 $('#sstat').addEventListener('click', e => { const b = e.target.closest('[data-stat]'); if (b) { statFilter = b.dataset.stat; renderProducts(); } });
 $('#plist').addEventListener('click', e => { const b = e.target.closest('[data-edit]'); if (b) productForm(b.dataset.edit); });
 
@@ -1313,6 +1365,7 @@ function productForm(sku) {
     '<div><label for="f-sku">SKU</label><input id="f-sku" value="' + esc(p ? p.sku : '') + '" ' + (p ? 'disabled' : 'placeholder="Auto"') + '></div>' +
     '<div><label for="f-cost">Cost price ₹</label><input id="f-cost" type="number" inputmode="decimal" min="0" value="' + esc(p ? p.cost : '') + '"></div>' +
     '<div><label for="f-price">Selling price ₹</label><input id="f-price" type="number" inputmode="decimal" min="0" value="' + esc(p ? p.price : '') + '"></div>' +
+    '<div><label for="f-lot">Lot number</label><input id="f-lot" list="f-lots" inputmode="text" value="' + esc(p ? normLot(p.lot) : (lotFilter !== 'All' ? lotFilter : '')) + '" placeholder="e.g. 5"><datalist id="f-lots">' + allLots().map(l => '<option value="' + esc(l) + '">').join('') + '</datalist></div>' +
     '<div><label for="f-open">Opening stock</label><input id="f-open" type="number" inputmode="numeric" value="' + esc(p ? p.opening : 0) + '"></div>' +
     '<div><label for="f-re">Low-stock alert at</label><input id="f-re" type="number" inputmode="numeric" min="0" value="' + esc(p && num(p.reorder) > 0 ? p.reorder : '') + '" placeholder="Shop default: ' + esc(S.reorder) + '"></div></div>' +
     '<p class="small mute" id="f-margin"></p>' +
@@ -1362,7 +1415,7 @@ function productForm(sku) {
     if (!p && products.has(newSku)) { toast('SKU ' + newSku + ' already exists'); return; }
     const doc = {sku: newSku, name, category: $('#f-cat').value, fabric: $('#f-fab').value.trim(), colour: $('#f-col').value.trim(), size: $('#f-size').value,
       cost: num($('#f-cost').value), price: num($('#f-price').value), opening: Math.round(num($('#f-open').value)),
-      reorder: $('#f-re').value === '' ? '' : Math.round(num($('#f-re').value)), createdAt: p && p.createdAt || Date.now()};
+      reorder: $('#f-re').value === '' ? '' : Math.round(num($('#f-re').value)), lot: normLot($('#f-lot').value), createdAt: p && p.createdAt || Date.now()};
     if (p && p.sample) doc.sample = true;
     doc.photo = p && p.photo || '';
     stamp(doc, p);
@@ -1454,6 +1507,7 @@ function fillSettings() {
   v('#st-ecats', (S.expCats || []).join(', ')); v('#st-members', (S.members || []).join(', ')); v('#st-epays', (S.expPays || []).join(', '));
   catDraft = structuredClone(S.categories); renderCatEdit();
   if (typeof fillLoyalty === 'function') fillLoyalty();
+  if (typeof renderAcctMap === 'function') renderAcctMap();
 }
 function renderCatEdit() {
   $('#catedit').innerHTML = catDraft.map((c, i) => '<div class="catrow"><input data-cn="' + i + '" value="' + esc(c.name) + '" aria-label="Category name"><input data-cc="' + i + '" value="' + esc(c.code) + '" maxlength="5" aria-label="SKU code"><select data-cr="' + i + '" aria-label="GST rule">' + opts(['Slab', 'Flat'], c.rule) + '</select><button class="x" data-cx="' + i + '" aria-label="Remove">×</button></div>').join('');
@@ -1473,7 +1527,7 @@ $('#savesettings').onclick = async () => {
     gstReg: $('#st-reg').value, inclGst: $('#st-incl').value, threshold: num($('#st-thr').value), low: num($('#st-low').value), high: num($('#st-high').value), flat: num($('#st-flat').value),
     categories: catDraft.filter(c => c.name.trim()).map(c => ({name: c.name.trim(), code: (c.code || c.name.slice(0, 3)).toUpperCase().replace(/[^A-Z0-9]/g, ''), rule: c.rule})),
     sizes: splitList($('#st-sizes').value), pays: splitList($('#st-pays').value), chans: splitList($('#st-chans').value),
-    expCats: [...new Set(splitList($('#st-ecats').value))], members: [...new Set(splitList($('#st-members').value))], expPays: splitList($('#st-epays').value), loyalty: readLoyalty()};
+    expCats: [...new Set(splitList($('#st-ecats').value))], members: [...new Set(splitList($('#st-members').value))], expPays: splitList($('#st-epays').value), loyalty: readLoyalty(), acctMap: readAcctMap()};
   if (n.gstReg === 'Yes' && !n.gstin && !(await ask('GST is on but GSTIN is blank. Save anyway?', 'Save'))) return;
   try { await db.doc('config/settings').set(n); settingsDirty = false; toast('Settings saved'); } catch (e) { dbFail(e); }
 };
@@ -1488,7 +1542,7 @@ $('#exportx').onclick = async () => {
   
   try {
     const X = await loadXLSX(), wb = X.utils.book_new();
-    const inv = [...products.values()].sort((a, b) => a.sku.localeCompare(b.sku)).map(p => ({SKU: p.sku, 'Product Name': p.name, Category: p.category, Fabric: p.fabric, 'Colour / Design': p.colour, Size: p.size,
+    const inv = [...products.values()].sort((a, b) => a.sku.localeCompare(b.sku)).map(p => ({SKU: p.sku, 'Product Name': p.name, Category: p.category, Lot: normLot(p.lot), Fabric: p.fabric, 'Colour / Design': p.colour, Size: p.size,
       'Cost Price': num(p.cost), 'Selling Price': num(p.price), 'Opening Stock': num(p.opening), 'Stock In': inQty.get(p.sku) || 0, 'Units Sold': soldQty.get(p.sku) || 0,
       'Current Stock': stock.get(p.sku) || 0, 'Reorder Level': p.reorder === '' ? num(S.reorder) : num(p.reorder), 'Stock Value': Math.max(0, stock.get(p.sku) || 0) * num(p.cost)}));
     const sl = []; for (const b of [...sales].sort((a, b) => (a.date || '').localeCompare(b.date || ''))) for (const it of b.items || [])
@@ -1526,11 +1580,12 @@ $('#importfile').onchange = async e => {
     const H = rows[hi].map(c => String(c).replace(/\s+/g, ' ').toLowerCase());
     const col = re => H.findIndex(h => re.test(h));
     const c = {sku: col(/^sku/), name: col(/product name/), cat: col(/^category/), fab: col(/^fabric/), colr: col(/^colou?r/), size: col(/^size/), cost: col(/^cost/), price: col(/^selling/),
-      cur: col(/^current stock/), open: col(/^opening/), re: col(/^reorder/)};
+      cur: col(/^current stock/), open: col(/^opening/), re: col(/^reorder/), lot: col(/^lot/)};
     const g = (r, i) => i >= 0 ? r[i] : '';
     const items = rows.slice(hi + 1).filter(r => String(g(r, c.name)).trim());
     if (!items.length) { toast('No products found in that file.'); return; }
-    if (!(await ask('Import ' + items.length + ' products? Products with the same SKU are updated. Current stock from the file becomes the opening stock.', 'Import'))) return;
+    const lotsIn = c.lot >= 0 ? [...new Set(items.map(r => normLot(g(r, c.lot))).filter(Boolean))] : [];
+    if (!(await ask('Import ' + items.length + ' products' + (lotsIn.length ? ' (' + lotsIn.map(lotLabel).join(', ') + ')' : '') + '? Products with the same SKU are updated. Current stock from the file becomes the opening stock.', 'Import'))) return;
     let n = 0; toast('Importing…');
     for (const r of items) {
       const cat = String(g(r, c.cat)).trim() || 'Other';
@@ -1538,6 +1593,10 @@ $('#importfile').onchange = async e => {
       const curv = c.cur >= 0 && String(g(r, c.cur)) !== '' ? g(r, c.cur) : g(r, c.open);
       const doc = {sku, name: String(g(r, c.name)).trim(), category: cat, fabric: String(g(r, c.fab)).trim(), colour: String(g(r, c.colr)).trim(), size: String(g(r, c.size)).trim(),
         cost: num(g(r, c.cost)), price: num(g(r, c.price)), opening: Math.round(num(curv)), reorder: String(g(r, c.re)) === '' ? '' : Math.round(num(g(r, c.re))), createdAt: Date.now()};
+      const old = products.get(sku);
+      if (c.lot >= 0) doc.lot = normLot(g(r, c.lot)); else if (old && old.lot) doc.lot = old.lot;
+      if (old) { if (old.photo) doc.photo = old.photo; if (old.createdAt) doc.createdAt = old.createdAt; if (old.sample) doc.sample = true; }
+      stamp(doc, old || null);
       await db.doc('products/' + sku).set(doc); products.set(sku, doc); n++;
       if (n % 20 === 0) { toast('Imported ' + n + ' of ' + items.length); await new Promise(z => setTimeout(z, 600)); }
     }
@@ -1913,13 +1972,19 @@ async function makeLabelsPdf(items, layoutKey) {
   }
   return {blob: pdf.output('blob'), count: n, pages: Math.ceil(n / per)};
 }
+let labelLot = null;
 function labelsForm(onlySku) {
-  const q = $('#sq').value.trim().toLowerCase();
+  const q = $('#sq').value.trim().toLowerCase(), lots = allLots();
+  if (labelLot == null) labelLot = lotFilter;
+  if (labelLot !== 'All' && labelLot !== '' && !lots.includes(labelLot)) labelLot = 'All';
   const list = onlySku ? [products.get(onlySku)].filter(Boolean) : [...products.values()].filter(p => (catFilter === 'All' || p.category === catFilter) && (sizeFilter === 'All' || String(p.size || '').trim() === sizeFilter) &&
+    (labelLot === 'All' || normLot(p.lot) === labelLot) &&
     (!q || (p.name + ' ' + p.sku + ' ' + (p.colour || '')).toLowerCase().includes(q))).sort((a, b) => a.sku.localeCompare(b.sku));
-  if (!list.length) { toast('No products to label'); return; }
+  if (!list.length && !(lots.length && !onlySku)) { toast('No products to label'); return; }
   let layout = 'a4-24'; try { layout = localStorage.getItem('yaal-label-layout') || layout; } catch {}
   openSheet('<h2>Barcode labels</h2><p class="small mute" style="margin-top:-6px">Each label has the product name, size, price and a barcode of its SKU. Scan it on the New bill screen to add it to a bill.</p>' +
+    (onlySku || !lots.length ? '' : '<label for="lb-lot">Lot</label><select id="lb-lot"><option value="All"' + (labelLot === 'All' ? ' selected' : '') + '>All lots</option>' + lots.map(l => '<option value="' + esc(l) + '"' + (l === labelLot ? ' selected' : '') + '>' + esc(lotLabel(l)) + ' · ' + [...products.values()].filter(p => normLot(p.lot) === l).length + ' products</option>').join('') + '<option value=""' + (labelLot === '' ? ' selected' : '') + '>No lot</option></select>') +
+    (onlySku ? '' : '<p class="small mute" style="margin:6px 0 0">' + list.length + ' product' + (list.length === 1 ? '' : 's') + (catFilter !== 'All' ? ' · ' + esc(catFilter) : '') + (sizeFilter !== 'All' ? ' · size ' + esc(sizeFilter) : '') + (q ? ' · matching "' + esc(q) + '"' : '') + '</p>') +
     '<label for="lb-layout">Label paper</label><select id="lb-layout">' + Object.entries(LABEL_LAYOUTS).map(([k, v]) => '<option value="' + k + '"' + (k === layout ? ' selected' : '') + '>' + esc(v.name) + '</option>').join('') + '</select>' +
     (onlySku ? '' : '<div class="btns" style="margin:12px 0 8px"><button class="btn" id="lb-stock">Copies = stock</button><button class="btn" id="lb-one">1 each</button><button class="btn" id="lb-none">Clear all</button></div>') +
     '<div class="list" id="lb-list" style="max-height:42vh;overflow:auto">' + list.map(p => { const s = Math.max(0, stock.get(p.sku) || 0); return '<div class="row"><div class="grow"><div class="t">' + esc(p.name) + '</div><div class="s">' + esc(p.sku) + ' · ' + esc(p.size || '') + ' · ' + s + ' in stock</div></div><div class="qty"><button data-ld="' + esc(p.sku) + '" aria-label="Less">−</button><input data-lq="' + esc(p.sku) + '" inputmode="numeric" value="' + (onlySku ? 1 : s) + '" aria-label="Copies"><button data-li="' + esc(p.sku) + '" aria-label="More">+</button></div></div>'; }).join('') + '</div>' +
@@ -1929,7 +1994,8 @@ function labelsForm(onlySku) {
   $('#lb-list').addEventListener('click', e => { const t = e.target, k = t.dataset.ld || t.dataset.li; if (!k) return; const i = document.querySelector('[data-lq="' + CSS.escape(k) + '"]'); i.value = Math.max(0, Math.round(num(i.value)) + (t.dataset.li ? 1 : -1)); sum(); });
   $('#lb-list').addEventListener('input', sum); $('#lb-layout').onchange = () => { try { localStorage.setItem('yaal-label-layout', $('#lb-layout').value); } catch {} sum(); };
   if (!onlySku) { $('#lb-stock').onclick = () => { inputs().forEach(i => i.value = Math.max(0, stock.get(i.dataset.lq) || 0)); sum(); }; $('#lb-one').onclick = () => { inputs().forEach(i => i.value = 1); sum(); }; $('#lb-none').onclick = () => { inputs().forEach(i => i.value = 0); sum(); }; }
-  $('#lb-cancel').onclick = closeSheet; sum();
+  $('#lb-cancel').onclick = () => { labelLot = null; closeSheet(); }; sum();
+  const ll = $('#lb-lot'); if (ll) ll.onchange = () => { labelLot = ll.value; labelsForm(); };
   $('#lb-go').onclick = async () => {
     const items = inputs().map(i => ({p: products.get(i.dataset.lq), copies: Math.max(0, Math.round(num(i.value)))})).filter(x => x.p && x.copies);
     if (!items.length) { toast('Set at least one label'); return; }
@@ -2236,6 +2302,8 @@ function renderHome() {
   const tb = sales.filter(b => b.date === t), te = expenses.filter(e => isExp(e) && e.date === t);
   $('#today').shtml = '<div><span>Today\'s sales</span><b>' + R0(tb.reduce((a, b) => a + num(b.total), 0)) + '</b></div><div><span>Bills today</span><b>' + tb.length + '</b></div><div><span>Spent today</span><b>' + R0(te.reduce((a, e) => a + num(e.amount), 0)) + '</b></div>';
 
+  const ab = acctBalances();
+  $('#acctmini').shtml = '<div><span><i style="background:' + ACCT_C.cash + '"></i>Cash in hand</span><b class="' + (ab.cash < 0 ? 'neg' : '') + '">' + signR0(ab.cash) + '</b></div><div><span><i style="background:' + ACCT_C.bank + '"></i>Bank account</span><b class="' + (ab.bank < 0 ? 'neg' : '') + '">' + signR0(ab.bank) + '</b></div><em aria-hidden="true">›</em>';
   /* kpis */
   let value = 0, pcs = 0, low = 0, out = 0;
   for (const pr of products.values()) { const s = stock.get(pr.sku) || 0; value += Math.max(s, 0) * num(pr.cost); pcs += Math.max(s, 0); if (isOut(pr)) out++; else if (isLowOnly(pr)) low++; }
@@ -2350,8 +2418,8 @@ $('#v-exp').addEventListener('click', e => {
   const x = expenses.find(y => y.id === b.dataset.exp); if (x) (x.type === 'settle' ? settleForm(x) : x.split && x.split.shares && x.paidBy !== BIZ ? splitDetail(x) : expenseForm(x));
 });
 $('#v-exp').addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('.erow')) { e.preventDefault(); e.target.click(); } });
-$('#eg-l').onclick = () => { expTab = 'l'; $('#eg-l').classList.add('on'); $('#eg-s').classList.remove('on'); $('#exp-l').style.display = ''; $('#exp-s').style.display = 'none'; setFab(); };
-$('#eg-s').onclick = () => { expTab = 's'; $('#eg-s').classList.add('on'); $('#eg-l').classList.remove('on'); $('#exp-s').style.display = ''; $('#exp-l').style.display = 'none'; setFab(); };
+function setExpTab(t) { expTab = t; for (const k of ['l', 's', 'a']) { $('#eg-' + k).classList.toggle('on', k === t); $('#exp-' + k).style.display = k === t ? '' : 'none'; } if (t === 'a') renderAccounts(); setFab(); }
+$('#eg-l').onclick = () => setExpTab('l'); $('#eg-s').onclick = () => setExpTab('s'); $('#eg-a').onclick = () => setExpTab('a');
 
 /* ---------- add / edit an expense, with split ---------- */
 const LS_PAYER = 'yaal-last-payer';
@@ -2376,6 +2444,7 @@ function expenseForm(e, opt = {}) {
     '<div><label for="x-vendor">Paid to (shop / person)</label><input id="x-vendor" value="' + esc(e ? e.vendor : '') + '" autocomplete="off"></div>' +
     '<div><label for="x-payer">Paid by</label><select id="x-payer">' + payers.map(k => '<option value="' + esc(k) + '"' + (k === payer ? ' selected' : '') + '>' + esc(k === BIZ ? BIZ : k === myKey() ? 'Me (' + fullName(k) + ')' : pn(k)) + '</option>').join('') + '</select></div>' +
     '<div><label for="x-pay">Payment mode</label><select id="x-pay">' + opts(pays, e ? e.pay : pays[0]) + '</select></div></div>' +
+    '<label for="x-from">Money taken from</label><select id="x-from"><option value="auto"></option><option value="cash">Cash in hand</option><option value="bank">Bank account</option><option value="personal">Personal money (not from the shop accounts)</option></select>' +
     '<div class="splitbox"><label class="switch"><input type="checkbox" id="x-split"' + (sp.on ? ' checked' : '') + '><span class="sw" aria-hidden="true"></span><span><b>Split this expense</b><small class="mute">Share the cost between people, like a split in GPay</small></span></label>' +
     '<div id="x-splitbody"' + (sp.on ? '' : ' hidden') + '></div></div>' +
     (e ? '<div class="editnote">' + '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M14 6l4 4"/></svg>' + 'Editing an expense added on ' + nice(e.date) + '</div>' : '') + '<div class="btns" style="margin-top:16px">' + (e ? '<button class="btn danger" id="x-del"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>Delete</button>' : '<button class="btn" id="x-cancel">Cancel</button>') + '<button class="btn p" id="x-save">' + (e ? 'Update expense' : 'Save expense') + '</button></div>');
@@ -2410,6 +2479,8 @@ function expenseForm(e, opt = {}) {
     el.className = 'leftover ' + (Math.abs(lf) < 0.01 ? 'ok' : 'bad');
     el.textContent = Math.abs(lf) < 0.01 ? '✓ Fully split' : lf > 0 ? unit(lf) + ' left to assign' : unit(-lf) + ' too much';
   };
+  const fromSel = $('#x-from'), autoLbl = () => { const a = acctOf($('#x-pay').value); fromSel.options[0].textContent = 'Auto: ' + (a === 'none' ? 'not counted' : ACCTS[a]) + ' (from payment mode)'; };
+  fromSel.value = e && e.fromAcct ? e.fromAcct : 'auto'; autoLbl(); $('#x-pay').addEventListener('change', autoLbl);
   $('#x-cats').onclick = ev => { const b = ev.target.closest('[data-c]'); if (!b) return; cat = b.dataset.c; $('#x-cats').querySelectorAll('.chip').forEach(c => c.classList.toggle('on', c === b)); };
   $('#x-amt').addEventListener('input', updateLeft);
   $('#x-split').onchange = () => { sp.on = $('#x-split').checked; $('#x-splitbody').hidden = !sp.on; if (sp.on) drawSplit(); };
@@ -2436,7 +2507,7 @@ function expenseForm(e, opt = {}) {
       split = {mode: sp.mode, shares: sh.map(x => { const o = prevShares.get(x.name), keep = o && o.paid && Math.abs(num(o.amt) - x.amt) < 0.01; return Object.assign(x, {label: fullName(x.name)}, x.name === paidBy ? {paid: true} : keep ? {paid: true, paidAt: o.paidAt, paidMarkedBy: o.paidMarkedBy} : {}); })};
     }
     const doc = {type: 'expense', date: $('#x-date').value || todayStr(), category: cat, amount: A, note: $('#x-note').value.trim(), vendor: $('#x-vendor').value.trim(),
-      paidBy, paidByName: paidBy === BIZ ? BIZ : fullName(paidBy), pay: $('#x-pay').value, split, createdAt: e ? num(e.createdAt) || Date.now() : Date.now(), updatedAt: Date.now()};
+      paidBy, paidByName: paidBy === BIZ ? BIZ : fullName(paidBy), pay: $('#x-pay').value, fromAcct: $('#x-from').value, split, createdAt: e ? num(e.createdAt) || Date.now() : Date.now(), updatedAt: Date.now()};
     stamp(doc, e);
     $('#x-save').disabled = true;
     try { if (e) await db.doc('expenses/' + e.id).set(doc); else await db.collection('expenses').add(doc); closeSheet(); toast((e ? 'Expense updated' : 'Expense saved') + (split ? ', split ' + split.shares.length + ' ways' : '')); }
@@ -3148,10 +3219,229 @@ function offerForm(o) {
 $('#offerlist').addEventListener('click', e => { const b = e.target.closest('[data-offer]'); if (b) offerForm(offersAll().find(o => o.id === b.dataset.offer)); });
 $('#addoffer').onclick = () => offerForm(null);
 
+/* ---------- stock ledger ---------- */
+const openDate = p => (num(p.createdAt) ? ymd(new Date(num(p.createdAt))) : '0000-00-00');
+function stockLedger(from, to, lot, cat) {
+  const prods = [...products.values()].filter(p => (lot === 'All' || normLot(p.lot) === lot) && (cat === 'All' || p.category === cat));
+  const keep = new Map(prods.map(p => [p.sku, p])), mv = [];
+  for (const p of prods) if (num(p.opening)) mv.push({date: openDate(p), t: num(p.createdAt), sku: p.sku, type: 'Opening stock', ref: normLot(p.lot) ? lotLabel(normLot(p.lot)) : 'Product added', inQ: num(p.opening), outQ: 0, by: p.createdByName || ''});
+  for (const u of purchases) if (keep.has(u.sku)) mv.push({date: u.date || '', t: num(u.createdAt), sku: u.sku, type: 'Stock in', ref: [u.supplier, u.ref].filter(Boolean).join(' · ') || 'Purchase', inQ: num(u.qty), outQ: 0, by: u.createdByName || ''});
+  for (const b of sales) for (const it of b.items || []) if (keep.has(it.sku)) mv.push({date: b.date || '', t: num(b.createdAt), sku: it.sku, type: 'Sale', ref: b.invoice + (b.customer ? ' · ' + b.customer : ''), inQ: 0, outQ: num(it.qty), by: b.createdByName || ''});
+  mv.sort((a, b) => a.date.localeCompare(b.date) || a.t - b.t);
+  const row = new Map(prods.map(p => [p.sku, {p, open: 0, added: 0, inQ: 0, sold: 0}])), bal = new Map(), period = [];
+  for (const m of mv) {
+    const r = row.get(m.sku);
+    if (m.date < from) { r.open += m.inQ - m.outQ; bal.set(m.sku, (bal.get(m.sku) || 0) + m.inQ - m.outQ); continue; }
+    if (m.date > to) continue;
+    if (m.type === 'Opening stock') r.added += m.inQ; else if (m.type === 'Stock in') r.inQ += m.inQ; else r.sold += m.outQ;
+    const b = (bal.get(m.sku) || 0) + m.inQ - m.outQ; bal.set(m.sku, b); period.push(Object.assign({}, m, {bal: b, p: r.p}));
+  }
+  const rows = [...row.values()].map(r => Object.assign(r, {close: r.open + r.added + r.inQ - r.sold})).sort((a, b) => a.p.sku.localeCompare(b.p.sku));
+  const tot = rows.reduce((a, r) => { a.open += r.open; a.added += r.added; a.inQ += r.inQ; a.sold += r.sold; a.close += r.close; a.openV += r.open * num(r.p.cost); a.closeV += r.close * num(r.p.cost); return a; }, {open: 0, added: 0, inQ: 0, sold: 0, close: 0, openV: 0, closeV: 0});
+  return {rows, period, tot};
+}
+function ledgerForm() {
+  const lots = allLots(), cats = [...new Set([...products.values()].map(p => p.category))].sort();
+  const m0 = todayStr().slice(0, 8) + '01';
+  openSheet('<h2>Stock ledger</h2><p class="small mute" style="margin-top:-6px">Opening stock, stock in, sales and closing stock for each product between two dates.</p>' +
+    '<div class="chips" id="lg-quick" style="margin-top:6px">' + [['month', 'This month'], ['last', 'Last month'], ['fy', 'This FY'], ['all', 'All time']].map(([k, l]) => '<button type="button" class="chip" data-q="' + k + '">' + l + '</button>').join('') + '</div>' +
+    '<div class="grid2"><div><label for="lg-from">From</label><input id="lg-from" type="date" value="' + m0 + '"></div><div><label for="lg-to">To</label><input id="lg-to" type="date" value="' + todayStr() + '"></div>' +
+    '<div><label for="lg-lot">Lot</label><select id="lg-lot"><option value="All">All lots</option>' + lots.map(l => '<option value="' + esc(l) + '"' + (l === lotFilter ? ' selected' : '') + '>' + esc(lotLabel(l)) + '</option>').join('') + (lots.length ? '<option value="">No lot</option>' : '') + '</select></div>' +
+    '<div><label for="lg-cat">Category</label><select id="lg-cat"><option value="All">All categories</option>' + cats.map(c => '<option' + (c === catFilter ? ' selected' : '') + '>' + esc(c) + '</option>').join('') + '</select></div></div>' +
+    '<div class="ledgersum" id="lg-sum"></div>' +
+    '<div class="btns" style="margin-top:12px"><button class="btn" id="lg-cancel">Close</button><button class="btn p" id="lg-go">Download Excel</button></div>');
+  const upd = () => {
+    const f = $('#lg-from').value || '0000-00-00', t = $('#lg-to').value || '9999-12-31';
+    if (t < f) { $('#lg-sum').innerHTML = '<p class="lockerr">The end date is before the start date.</p>'; return; }
+    const L = stockLedger(f, t, $('#lg-lot').value, $('#lg-cat').value), T = L.tot;
+    $('#lg-sum').innerHTML = '<div class="lgflow"><div><span>Opening</span><b>' + T.open + '</b><small>' + R0(T.openV) + '</small></div><i>+</i><div><span>Added / in</span><b>' + (T.added + T.inQ) + '</b><small>' + (T.added ? T.added + ' new · ' : '') + T.inQ + ' stock in</small></div><i>−</i><div><span>Sold</span><b>' + T.sold + '</b><small>pieces</small></div><i>=</i><div class="cl"><span>Closing</span><b>' + T.close + '</b><small>' + R0(T.closeV) + '</small></div></div>' +
+      '<p class="small mute" style="margin:6px 0 0">' + L.rows.length + ' products · ' + L.period.length + ' movements in the period. Values at today\'s cost price.</p>';
+  };
+  ['#lg-from', '#lg-to', '#lg-lot', '#lg-cat'].forEach(id => $(id).addEventListener('change', upd));
+  $('#lg-quick').onclick = e => { const b = e.target.closest('[data-q]'); if (!b) return; const k = b.dataset.q; if (k === 'all') { $('#lg-from').value = ''; $('#lg-to').value = todayStr(); } else { const r = perRange(k); $('#lg-from').value = r.from; $('#lg-to').value = r.to > todayStr() ? todayStr() : r.to; } upd(); };
+  $('#lg-cancel').onclick = closeSheet;
+  $('#lg-go').onclick = async () => {
+    const f = $('#lg-from').value || '0000-00-00', t = $('#lg-to').value || todayStr(), lot = $('#lg-lot').value, cat = $('#lg-cat').value;
+    if (t < f) { toast('The end date is before the start date'); return; }
+    const btn = $('#lg-go'); btn.disabled = true; btn.textContent = 'Preparing…';
+    try {
+      const X = await loadXLSX(), wb = X.utils.book_new(), L = stockLedger(f, t, lot, cat), T = L.tot;
+      const fromTxt = f === '0000-00-00' ? 'the start' : nice(f), title = 'Stock ledger ' + fromTxt + ' to ' + nice(t) + (lot !== 'All' ? ' · ' + lotLabel(lot) : '') + (cat !== 'All' ? ' · ' + cat : '');
+      const byCat = new Map(); for (const r of L.rows) { const c = byCat.get(r.p.category) || {open: 0, added: 0, inQ: 0, sold: 0, close: 0, closeV: 0}; c.open += r.open; c.added += r.added; c.inQ += r.inQ; c.sold += r.sold; c.close += r.close; c.closeV += r.close * num(r.p.cost); byCat.set(r.p.category, c); }
+      const sum = [[S.name || 'YAAL Clothing Brand'], [title], ['Downloaded ' + new Date().toLocaleString('en-IN') + (me ? ' by ' + (me.name || me.username) : '')], [],
+        ['', 'Pieces', 'Value at cost (₹)'], ['Opening stock on ' + fromTxt, T.open, r2(T.openV)], ['+ New products added', T.added, ''], ['+ Stock in (purchases)', T.inQ, ''], ['− Sold', T.sold, ''], ['= Closing stock on ' + nice(t), T.close, r2(T.closeV)], [],
+        ['By category', 'Opening', 'New products', 'Stock in', 'Sold', 'Closing', 'Closing value (₹)'], ...[...byCat.entries()].sort().map(([c, v]) => [c, v.open, v.added, v.inQ, v.sold, v.close, r2(v.closeV)]), [],
+        ['Values use each product\'s current cost price. Opening stock of a product counts from the day it was added or imported.']];
+      const ws1 = X.utils.aoa_to_sheet(sum); ws1['!cols'] = [{wch: 34}, {wch: 12}, {wch: 14}, {wch: 10}, {wch: 8}, {wch: 10}, {wch: 16}];
+      X.utils.book_append_sheet(wb, ws1, 'Summary');
+      const led = L.rows.filter(r => r.open || r.added || r.inQ || r.sold || r.close).map(r => ({SKU: r.p.sku, Product: r.p.name, Category: r.p.category, Lot: normLot(r.p.lot), Size: r.p.size, 'Opening Qty': r.open, 'New Product Qty': r.added, 'Stock In': r.inQ, Sold: r.sold, 'Closing Qty': r.close,
+        'Cost Price': num(r.p.cost), 'Opening Value': r2(r.open * num(r.p.cost)), 'Closing Value': r2(r.close * num(r.p.cost)), 'Selling Price': num(r.p.price)}));
+      led.push({SKU: 'TOTAL', 'Opening Qty': T.open, 'New Product Qty': T.added, 'Stock In': T.inQ, Sold: T.sold, 'Closing Qty': T.close, 'Opening Value': r2(T.openV), 'Closing Value': r2(T.closeV)});
+      const ws2 = X.utils.json_to_sheet(led); ws2['!cols'] = [{wch: 14}, {wch: 46}, {wch: 18}, {wch: 6}, {wch: 8}, {wch: 11}, {wch: 14}, {wch: 9}, {wch: 7}, {wch: 11}, {wch: 10}, {wch: 13}, {wch: 13}, {wch: 12}];
+      X.utils.book_append_sheet(wb, ws2, 'Stock Ledger');
+      const mv = L.period.map(m => ({Date: m.date === '0000-00-00' ? '' : m.date, SKU: m.sku, Product: m.p.name, Lot: normLot(m.p.lot), Type: m.type, Reference: m.ref, In: m.inQ || '', Out: m.outQ || '', 'Balance After': m.bal, 'Entered By': m.by}));
+      const ws3 = X.utils.json_to_sheet(mv.length ? mv : [{Date: '', Type: 'No stock movements in this period'}]); ws3['!cols'] = [{wch: 11}, {wch: 14}, {wch: 44}, {wch: 6}, {wch: 13}, {wch: 34}, {wch: 6}, {wch: 6}, {wch: 12}, {wch: 16}];
+      X.utils.book_append_sheet(wb, ws3, 'Movements');
+      const out = X.write(wb, {type: 'array', bookType: 'xlsx'});
+      await saveBlob(new Blob([out], {type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}), 'Stock_Ledger_' + (f === '0000-00-00' ? 'start' : f) + '_to_' + t + (lot !== 'All' ? '_Lot' + (lot || 'none') : '') + '.xlsx');
+      toast('Stock ledger downloaded');
+    } catch (e) { console.error(e); toast('Could not create the report. Open the app with internet once so it can load the Excel tools.'); }
+    btn.disabled = false; btn.textContent = 'Download Excel';
+  };
+  upd();
+}
+$('#ledgerbtn').onclick = ledgerForm;
+
+/* ---------- cash in hand & bank account ---------- */
+const ACCTS = {cash: 'Cash in hand', bank: 'Bank account'};
+const ACCT_C = {cash: '#1F7A45', bank: '#2F7FC1'};
+let acctMoves = [], acctView = 'cash';
+function acctOf(mode) {
+  const m = (S.acctMap || {})[mode]; if (m) return m;
+  if (/cash/i.test(mode || '')) return 'cash';
+  if (/credit|later|due|unpaid/i.test(mode || '')) return 'none';
+  return mode ? 'bank' : 'none';
+}
+const expAcct = e => (e.fromAcct && e.fromAcct !== 'auto' ? e.fromAcct : acctOf(e.pay || ''));
+/* every money movement, oldest first */
+function acctEntries() {
+  const E = [];
+  for (const b of sales) { const a = acctOf(b.pay || ''); if (a !== 'cash' && a !== 'bank') continue; E.push({date: b.date || '', t: num(b.createdAt), acct: a, amt: num(b.total), kind: 'sale', label: 'Bill ' + b.invoice + (b.customer ? ' · ' + b.customer : ''), sub: b.pay, by: b.createdByName || '', ref: b}); }
+  for (const e of expenses) {
+    if (e.type === 'settle') continue;
+    const a = expAcct(e); if (a !== 'cash' && a !== 'bank') continue;
+    E.push({date: e.date || '', t: num(e.createdAt), acct: a, amt: -num(e.amount), kind: 'expense', label: (e.note || e.category || 'Expense'), sub: e.category + (e.pay ? ' · ' + e.pay : ''), by: e.createdByName || '', ref: e});
+  }
+  for (const x of acctMoves) {
+    if (x.type === 'transfer') {
+      E.push({date: x.date || '', t: num(x.createdAt), acct: x.from, amt: -num(x.amount), kind: 'transfer', label: 'Moved to ' + ACCTS[x.to], sub: x.note || '', by: x.createdByName || '', ref: x});
+      E.push({date: x.date || '', t: num(x.createdAt) + 1, acct: x.to, amt: num(x.amount), kind: 'transfer', label: 'Moved from ' + ACCTS[x.from], sub: x.note || '', by: x.createdByName || '', ref: x});
+    } else E.push({date: x.date || '', t: num(x.createdAt), acct: x.acct, amt: num(x.amount), kind: x.type === 'opening' ? 'opening' : 'adjust', label: x.setTo != null && x.setTo !== '' ? 'Balance set to ' + R0(num(x.setTo)) + (num(x.amount) >= 0 ? ' (+' : ' (−') + R0(Math.abs(num(x.amount))) + ')' : x.type === 'opening' ? 'Opening balance' : (num(x.amount) >= 0 ? 'Money added' : 'Money taken out'), sub: x.note || '', by: x.createdByName || '', ref: x});
+  }
+  return E.filter(x => x.acct === 'cash' || x.acct === 'bank').sort((a, b) => a.date.localeCompare(b.date) || a.t - b.t);
+}
+function acctBalances(upto) {
+  const bal = {cash: 0, bank: 0}; for (const e of acctEntries()) if (!upto || e.date <= upto) bal[e.acct] = r2(bal[e.acct] + e.amt);
+  return bal;
+}
+function renderAccounts() {
+  const el = $('#acctlist'); if (!el) return;
+  if (!$('#amonth').value) $('#amonth').value = monthStr(todayStr());
+  const bal = acctBalances(), m = $('#amonth').value || monthStr(todayStr()), all = acctEntries();
+  $('#acctcards').shtml = Object.entries(ACCTS).map(([k, l]) => '<button type="button" class="acard' + (acctView === k ? ' on' : '') + '" data-acct="' + k + '" style="--ac:' + ACCT_C[k] + '"><span>' + l + '</span><b class="' + (bal[k] < 0 ? 'neg' : '') + '">' + signR0(bal[k]) + '</b><small>' + (acctView === k ? 'Showing below' : 'Tap to view') + '</small></button>').join('') +
+    '<div class="atotal">Total money <b>' + signR0(r2(bal.cash + bal.bank)) + '</b></div>';
+  $('#acctnote').style.display = db && db.info().cloud && serverInfo && (serverInfo.error === 'bad_action' || num(serverInfo.version) < 8) ? 'block' : 'none';
+  const before = all.filter(e => e.acct === acctView && monthStr(e.date) < m).reduce((a, e) => a + e.amt, 0);
+  let run = r2(before); const rows = [];
+  for (const e of all) { if (e.acct !== acctView) continue; const mm = monthStr(e.date); if (mm < m) continue; if (mm > m) break; run = r2(run + e.amt); rows.push(Object.assign({}, e, {run})); }
+  const inM = rows.filter(r => r.amt > 0).reduce((a, r) => a + r.amt, 0), outM = rows.filter(r => r.amt < 0).reduce((a, r) => a - r.amt, 0);
+  $('#acctsum').shtml = '<div class="kv"><span>Balance at start of ' + MON[+m.slice(5) - 1] + '</span><b>' + signR0(before) + '</b></div><div class="kv"><span>Money in</span><b class="gets">+ ' + R0(inM) + '</b></div><div class="kv"><span>Money out</span><b class="owes">− ' + R0(outM) + '</b></div><div class="kv"><span>Balance at end</span><b>' + signR0(run) + '</b></div>';
+  el.shtml = rows.length ? rows.slice().reverse().map((r, i) => '<button class="row" data-ae="' + i + '"><span class="eic" style="background:' + (r.kind === 'sale' ? '#1F7A45' : r.kind === 'expense' ? '#D29A22' : r.kind === 'transfer' ? '#2F7FC1' : '#8A4F9E') + '">' + (r.kind === 'sale' ? '₹' : r.kind === 'expense' ? '−' : r.kind === 'transfer' ? '⇄' : '±') + '</span><div class="grow"><div class="t">' + esc(r.label) + '</div><div class="s">' + nice(r.date) + (r.sub ? ' · ' + esc(r.sub) : '') + (r.by ? ' · by ' + esc(r.by) : '') + '</div></div><div class="r"><b class="' + (r.amt >= 0 ? 'gets' : 'owes') + '">' + (r.amt >= 0 ? '+ ' : '− ') + R2(Math.abs(r.amt)) + '</b><br><span class="small mute">' + signR0(r.run) + '</span></div></button>').join('')
+    : '<div class="empty">No money movements in ' + ACCTS[acctView].toLowerCase() + ' this month.</div>';
+  el._rows = rows.slice().reverse();
+}
+$('#acctcards').addEventListener('click', e => { const b = e.target.closest('[data-acct]'); if (b) { acctView = b.dataset.acct; renderAccounts(); } });
+$('#amonth').addEventListener('change', renderAccounts);
+$('#acctlist').addEventListener('click', e => {
+  const b = e.target.closest('[data-ae]'); if (!b) return; const r = $('#acctlist')._rows[+b.dataset.ae]; if (!r) return;
+  if (r.kind === 'sale') showBill(r.ref); else if (r.kind === 'expense') (r.ref.split && r.ref.split.shares && r.ref.paidBy !== BIZ ? splitDetail(r.ref) : expenseForm(r.ref)); else acctForm(r.ref.type === 'transfer' ? 'transfer' : 'adjust', r.ref);
+});
+const ADJ_REASONS = ['Opening balance', 'Owner added money', 'Owner took money', 'Bank charges', 'Interest', 'Cash count difference', 'Correction'];
+function acctForm(kind, x) {
+  if (!isAdmin()) { toast('Only the owner can adjust accounts'); return; }
+  const bal = acctBalances(), isT = kind === 'transfer';
+  let mode = x ? (x.type === 'opening' ? 'set' : 'add') : 'set';
+  openSheet('<h2>' + (isT ? (x ? 'Money moved' : 'Move money') : (x ? 'Adjustment' : 'Adjust balance')) + '</h2>' + (x ? whoHtml(x) : '') +
+    (isT ? '<div class="grid2"><div><label for="ac-from">From</label><select id="ac-from">' + Object.entries(ACCTS).map(([k, l]) => '<option value="' + k + '"' + ((x ? x.from : 'cash') === k ? ' selected' : '') + '>' + l + ' (' + signR0(bal[k]) + ')</option>').join('') + '</select></div><div><label for="ac-to">To</label><select id="ac-to">' + Object.entries(ACCTS).map(([k, l]) => '<option value="' + k + '"' + ((x ? x.to : 'bank') === k ? ' selected' : '') + '>' + l + '</option>').join('') + '</select></div></div>' +
+        '<p class="small mute">For example, cash deposited in the bank, or cash withdrawn from the bank for the shop.</p>'
+      : '<label for="ac-acct">Account</label><select id="ac-acct">' + Object.entries(ACCTS).map(([k, l]) => '<option value="' + k + '"' + ((x ? x.acct : acctView) === k ? ' selected' : '') + '>' + l + ' (now ' + signR0(bal[k]) + ')</option>').join('') + '</select>' +
+        (x ? '' : '<div class="seg light" id="ac-mode" style="grid-template-columns:1fr 1fr;margin-top:12px"><button type="button" data-m="set" class="on">Set actual balance</button><button type="button" data-m="add">Add / take out</button></div>')) +
+    '<div id="ac-amtwrap"></div>' +
+    '<div class="grid2"><div><label for="ac-date">Date</label><input id="ac-date" type="date" value="' + esc(x ? x.date : todayStr()) + '"></div><div></div></div>' +
+    (isT ? '' : '<label>Reason</label><div class="catpick" id="ac-reasons">' + ADJ_REASONS.map(r => '<button type="button" class="chip" data-r="' + esc(r) + '">' + esc(r) + '</button>').join('') + '</div>') +
+    '<label for="ac-note">Note</label><input id="ac-note" value="' + esc(x ? x.note : '') + '" autocomplete="off">' +
+    '<div class="btns" style="margin-top:14px">' + (x ? '<button class="btn danger" id="ac-del">Delete</button>' : '<button class="btn" id="ac-cancel">Cancel</button>') + '<button class="btn p" id="ac-save">Save</button></div>');
+  const drawAmt = () => {
+    const a = isT ? null : $('#ac-acct').value;
+    $('#ac-amtwrap').innerHTML = isT ? '<label for="ac-amt">Amount ₹</label><input id="ac-amt" inputmode="decimal" value="' + esc(x ? x.amount : '') + '">'
+      : mode === 'set' && !x ? '<label for="ac-amt">Actual balance now ₹ (count the cash or check the bank)</label><input id="ac-amt" inputmode="decimal" placeholder="' + esc(bal[a]) + '"><p class="small" id="ac-diff" style="color:var(--maroon2);font-weight:600"></p>'
+      : '<label for="ac-amt">Amount ₹ (use − to take money out)</label><input id="ac-amt" inputmode="decimal" value="' + esc(x ? x.amount : '') + '" placeholder="e.g. 5000 or -250">';
+    const d = $('#ac-diff'); if (d) $('#ac-amt').oninput = () => { const v = $('#ac-amt').value; if (v === '') { d.textContent = ''; return; } const diff = r2(num(v) - bal[a]); d.textContent = diff === 0 ? 'Matches the app. Nothing to adjust.' : (diff > 0 ? 'Adds ' + R2(diff) : 'Takes out ' + R2(-diff)) + ' to match.'; };
+  };
+  drawAmt();
+  const md = $('#ac-mode'); if (md) md.onclick = e => { const b = e.target.closest('[data-m]'); if (!b) return; mode = b.dataset.m; md.querySelectorAll('button').forEach(z => z.classList.toggle('on', z === b)); drawAmt(); };
+  const ac = $('#ac-acct'); if (ac) ac.onchange = drawAmt;
+  const rs = $('#ac-reasons'); if (rs) rs.onclick = e => { const b = e.target.closest('[data-r]'); if (!b) return; $('#ac-note').value = b.dataset.r; rs.querySelectorAll('.chip').forEach(z => z.classList.toggle('on', z === b)); };
+  const c = $('#ac-cancel'); if (c) c.onclick = closeSheet;
+  const del = $('#ac-del'); if (del) del.onclick = async () => { if (!(await ask('Delete this ' + (isT ? 'transfer' : 'adjustment') + ' of ' + R2(Math.abs(num(x.amount))) + '?', 'Delete', true))) return; try { await db.doc('accounts/' + x.id).delete(); toast('Deleted'); closeSheet(); } catch (e) { dbFail(e); } };
+  $('#ac-save').onclick = async () => {
+    const date = $('#ac-date').value || todayStr(), note = $('#ac-note').value.trim(), v = $('#ac-amt').value;
+    if (v === '') { toast('Enter the amount'); return; }
+    let doc;
+    if (isT) {
+      const from = $('#ac-from').value, to = $('#ac-to').value, amt = r2(num(v));
+      if (from === to) { toast('Choose two different accounts'); return; }
+      if (!(amt > 0)) { toast('Enter the amount to move'); return; }
+      doc = {type: 'transfer', from, to, amount: amt, date, note};
+    } else {
+      const a = $('#ac-acct').value;
+      let amt = r2(num(v));
+      let setTo = null;
+      if (!x && mode === 'set') { setTo = r2(num(v)); amt = r2(setTo - acctBalances(date)[a]); if (amt === 0) { toast('The balance already matches'); return; } }
+      if (!amt) { toast('Enter an amount'); return; }
+      doc = {type: /opening/i.test(note) ? 'opening' : 'adjust', acct: a, amount: amt, date, note: note || (amt > 0 ? 'Money added' : 'Money taken out')};
+      if (setTo != null) doc.setTo = setTo; else if (x && x.setTo != null) doc.setTo = r2(num(x.setTo) + amt - num(x.amount));
+    }
+    doc.createdAt = x ? num(x.createdAt) || Date.now() : Date.now();
+    stamp(doc, x || null);
+    try { if (x) await db.doc('accounts/' + x.id).set(doc); else await db.collection('accounts').add(doc); closeSheet(); toast(isT ? 'Moved ' + R0(doc.amount) + ' to ' + ACCTS[doc.to] : 'Balance adjusted'); }
+    catch (e) { dbFail(e); }
+  };
+}
+$('#acctadj').onclick = () => acctForm('adjust');
+$('#accttr').onclick = () => acctForm('transfer');
+$('#acctdl').onclick = () => statementForm();
+function statementForm() {
+  const m0 = todayStr().slice(0, 8) + '01';
+  openSheet('<h2>Account statement</h2><div class="chips" id="st-quick">' + [['month', 'This month'], ['last', 'Last month'], ['fy', 'This FY']].map(([k, l]) => '<button type="button" class="chip" data-q="' + k + '">' + l + '</button>').join('') + '</div>' +
+    '<div class="grid2"><div><label for="sa-from">From</label><input id="sa-from" type="date" value="' + m0 + '"></div><div><label for="sa-to">To</label><input id="sa-to" type="date" value="' + todayStr() + '"></div></div>' +
+    '<div class="btns" style="margin-top:14px"><button class="btn" id="sa-cancel">Close</button><button class="btn p" id="sa-go">Download Excel</button></div>');
+  $('#st-quick').onclick = e => { const b = e.target.closest('[data-q]'); if (!b) return; const r = perRange(b.dataset.q); $('#sa-from').value = r.from; $('#sa-to').value = r.to > todayStr() ? todayStr() : r.to; };
+  $('#sa-cancel').onclick = closeSheet;
+  $('#sa-go').onclick = async () => {
+    const f = $('#sa-from').value || '0000-00-00', t = $('#sa-to').value || todayStr(); if (t < f) { toast('The end date is before the start date'); return; }
+    try {
+      const X = await loadXLSX(), wb = X.utils.book_new(), all = acctEntries(), sumRows = [[S.name || 'YAAL Clothing Brand'], ['Account statement ' + nice(f) + ' to ' + nice(t)], [], ['Account', 'Opening', 'Money in', 'Money out', 'Closing']];
+      for (const [k, l] of Object.entries(ACCTS)) {
+        const open = r2(all.filter(e => e.acct === k && e.date < f).reduce((a, e) => a + e.amt, 0)); let run = open, inn = 0, out = 0;
+        const rows = [{Date: '', Description: 'Opening balance', Details: '', In: '', Out: '', Balance: open}];
+        for (const e of all) { if (e.acct !== k || e.date < f || e.date > t) continue; run = r2(run + e.amt); if (e.amt > 0) inn += e.amt; else out -= e.amt; rows.push({Date: e.date, Description: e.label, Details: e.sub || '', In: e.amt > 0 ? e.amt : '', Out: e.amt < 0 ? -e.amt : '', Balance: run, 'Entered By': e.by}); }
+        rows.push({Date: '', Description: 'Closing balance', In: r2(inn), Out: r2(out), Balance: run});
+        const ws = X.utils.json_to_sheet(rows); ws['!cols'] = [{wch: 11}, {wch: 40}, {wch: 30}, {wch: 11}, {wch: 11}, {wch: 12}, {wch: 16}];
+        X.utils.book_append_sheet(wb, ws, l); sumRows.push([l, open, r2(inn), r2(out), run]);
+      }
+      const ws0 = X.utils.aoa_to_sheet(sumRows); ws0['!cols'] = [{wch: 18}, {wch: 12}, {wch: 12}, {wch: 12}, {wch: 12}];
+      X.utils.book_append_sheet(wb, ws0, 'Summary'); wb.SheetNames.unshift(wb.SheetNames.pop());
+      const out = X.write(wb, {type: 'array', bookType: 'xlsx'});
+      await saveBlob(new Blob([out], {type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}), 'Accounts_' + f + '_to_' + t + '.xlsx'); toast('Statement downloaded');
+    } catch (e) { console.error(e); toast('Could not create the statement'); }
+  };
+}
+/* settings: which account each payment mode goes to */
+function renderAcctMap() {
+  const el = $('#acctmap'); if (!el) return;
+  const modes = [...new Set([...(splitList($('#st-pays').value || '') || []), ...(splitList($('#st-epays').value || '') || [])])];
+  el.innerHTML = modes.map(m => '<div class="amaprow"><span>' + esc(m) + '</span><select data-am="' + esc(m) + '"><option value="cash"' + (acctOf(m) === 'cash' ? ' selected' : '') + '>Cash in hand</option><option value="bank"' + (acctOf(m) === 'bank' ? ' selected' : '') + '>Bank account</option><option value="none"' + (acctOf(m) === 'none' ? ' selected' : '') + '>Not counted (e.g. credit)</option></select></div>').join('');
+}
+const readAcctMap = () => { const o = {}; document.querySelectorAll('[data-am]').forEach(s => { o[s.dataset.am] = s.value; }); return o; };
+
+$('#acctmini').onclick = () => { go('exp'); setExpTab('a'); };
+['#st-pays', '#st-epays'].forEach(id => $(id).addEventListener('change', () => { const keep = readAcctMap(); S.acctMap = Object.assign({}, S.acctMap || {}, keep); renderAcctMap(); }));
 /* ---------- navigation ---------- */
 function setFab() {
   const f = $('#fab');
   if (view === 'stock') { if (f.style.display === 'none' && f.dataset.shown) f.classList.add('seen'); f.dataset.shown = 1; f.style.display = 'flex'; f.textContent = stockTab === 'p' ? '+ Product' : '+ Stock in'; }
+  else if (view === 'exp' && expTab === 'a') f.style.display = 'none';
   else if (view === 'exp') { if (f.style.display === 'none' && f.dataset.shownE) f.classList.add('seen'); f.dataset.shownE = 1; f.style.display = 'flex'; f.textContent = expTab === 'l' ? '+ Expense' : '+ Split expense'; }
   else f.style.display = 'none';
 }
@@ -3443,7 +3733,7 @@ $('#restorefile').onchange = async e => {
 let serverInfo = null;
 async function checkServer() {
   if (!db.info().cloud) return; serverInfo = await db.ping(); renderSyncDetails(); if (typeof renderExpenses === 'function') renderExpenses();
-  if (serverInfo && serverInfo.version >= 7 && db.info().dead.some(d => /^(expenses|users)\//.test(d.path))) db.retryDead();   // saved before the script update
+  if (serverInfo && serverInfo.version >= 8 && db.info().dead.some(d => /^(expenses|users|accounts|products)\//.test(d.path))) db.retryDead();   // saved before the script update
   if (typeof renderTeam === 'function') renderTeam();
 }
 function renderSyncDetails() {
@@ -3451,7 +3741,7 @@ function renderSyncDetails() {
   const i = db.info(); if (!i.cloud) { el.innerHTML = ''; return; }
   const when = i.lastSync ? new Date(i.lastSync).toLocaleTimeString('en-IN', {hour: '2-digit', minute: '2-digit', second: '2-digit'}) : 'not yet';
   let ver = 'checking…';
-  if (serverInfo) ver = serverInfo.error ? (serverInfo.error === 'bad_action' ? 'older version - please update Code.gs' : 'not reachable (' + esc(serverInfo.error) + ')') : 'version ' + esc(serverInfo.version) + (serverInfo.version < 7 ? ' - please update Code.gs' : ' ✓');
+  if (serverInfo) ver = serverInfo.error ? (serverInfo.error === 'bad_action' ? 'older version - please update Code.gs' : 'not reachable (' + esc(serverInfo.error) + ')') : 'version ' + esc(serverInfo.version) + (serverInfo.version < 8 ? ' - please update Code.gs' : ' ✓');
   const rows = [['Last synced', esc(when)], ['Changes waiting on this phone', String(i.pending)], ['Sheet script', ver]];
   if (i.lastErr) rows.push(['Last problem', esc(i.lastErr)]);
   let html = '<h3 style="margin-top:16px">Sync details</h3><div class="sdgrid">' + rows.map(([a, b]) => '<span>' + a + '</span><b>' + b + '</b>').join('') + '</div>';
@@ -3547,6 +3837,7 @@ renderAll();
   db.collection('sales').onSnapshot(s => { sales = s.docs.map(d => Object.assign({id: d.id}, d.data())); later(); });
   db.collection('purchases').onSnapshot(s => { purchases = s.docs.map(d => Object.assign({id: d.id}, d.data())); later(); });
   db.collection('expenses').onSnapshot(s => { expenses = s.docs.map(d => Object.assign({id: d.id}, d.data())); later(); });
+  db.collection('accounts').onSnapshot(s => { acctMoves = s.docs.map(d => Object.assign({id: d.id}, d.data())); later(); });
   db.collection('users').onSnapshot(s => { users = new Map(s.docs.map(d => { const x = d.data(); const k = String(x.username || d.id).toLowerCase(); return [k, Object.assign({}, x, {username: k})]; })); usersSeen = true; decideLock(); later(); });
   db.onStatus(decideLock);
   db.doc('local/meta').onSnapshot(s => { const d = s.data() || {}; $('#lastbackup').textContent = d.lastBackup ? 'Last backup: ' + nice(d.lastBackup) : 'No backup made yet.'; });

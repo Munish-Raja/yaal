@@ -94,6 +94,13 @@ If you set up the sheet before sheet editing was supported, update the script on
 
 In the app, **Settings → Sync details** should then show *Sheet script: version 4 ✓*.
 
+## Script updated for lots and accounts (version 8)
+
+Version 8 adds a **Lot** column to the Products tab and a new **Accounts** tab for balance adjustments and money moved between cash and bank. Existing tabs are rearranged by themselves the first time the new script runs; no data is lost.
+
+1. Open the sheet, then **Extensions → Apps Script**, and replace all the code with the new `Code.gs`. Click **Save**.
+2. Click **Deploy → Manage deployments**, then the pencil (Edit), set **Version** to **New version**, and click **Deploy**.
+
 ## Script updated for logins (version 7)
 
 Version 7 adds a **Users** tab (your team's accounts) and a **Created By** column to Sales, Purchases and Expenses. Existing tabs are rearranged by themselves the first time the new script runs; no data is lost.
