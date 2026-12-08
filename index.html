@@ -607,6 +607,8 @@ a.btn.slim{text-decoration:none}
 .lgflow i{font-style:normal;font-weight:700;color:var(--gold)}
 #smpnote{display:none;margin-bottom:10px}
 .kpi.warnk small{color:var(--bad);font-weight:600}
+.kpi .kx{margin-top:6px;padding-top:6px;border-top:1px dashed var(--line);font-size:12.5px;color:var(--mute)}
+.kpi .kx b{display:inline;font-size:15px;color:var(--maroon2);font-variant-numeric:tabular-nums}
 </style>
 </head>
 <body class="locked">
@@ -2346,10 +2348,10 @@ function renderHome() {
     ['Average bill', R0(cur.bs.length ? cur.bs.reduce((a, b) => a + num(b.total), 0) / cur.bs.length : 0), 'per customer'],
     ['Margin on goods', R0(gm), 'sales − product cost'],
     ['Expense entries', cur.es.length.toLocaleString('en-IN'), cur.es.length ? 'biggest: ' + (topOf(cur.es) || '-') : 'none yet'],
-    [asOf ? 'Stock value · ' + nice(asOf).slice(0, 6) : 'Stock value', R0(value), items.toLocaleString('en-IN') + ' Items - ' + pcs.toLocaleString('en-IN') + ' pcs'],
+    [asOf ? 'Stock value · ' + nice(asOf).slice(0, 6) : 'Stock value', R0(value), items.toLocaleString('en-IN') + ' Items - ' + pcs.toLocaleString('en-IN') + ' pcs', 'Sale value ' + R0(mrp)],
     ['Low / out of stock', low + ' / ' + out, asOf ? 'on ' + nice(asOf).slice(0, 6) + ' · ' + (items + out) + ' products' : [...products.values()].filter(p => !p.sample).length + ' products']
   ];
-  $('#kpis').shtml = k.map(([l, v, s], n) => '<div class="kpi' + (n >= 4 ? ' tap' : '') + (n === 4 && noCost ? ' warnk' : '') + '"' + (n === 5 ? ' id="lowkpi" role="button" tabindex="0"' : n === 4 ? ' id="valkpi" role="button" tabindex="0"' : '') + '><span>' + l + '</span><b>' + v + '</b><small>' + esc(s) + '</small></div>').join('');
+  $('#kpis').shtml = k.map(([l, v, s, x], n) => '<div class="kpi' + (n >= 4 ? ' tap' : '') + (n === 4 && noCost ? ' warnk' : '') + '"' + (n === 5 ? ' id="lowkpi" role="button" tabindex="0"' : n === 4 ? ' id="valkpi" role="button" tabindex="0"' : '') + '><span>' + l + '</span><b>' + v + '</b><small>' + esc(s) + '</small>' + (x ? '<div class="kx">' + esc(x.split(' ₹')[0]) + ' <b>₹' + esc(x.split(' ₹')[1] || '') + '</b></div>' : '') + '</div>').join('');
   $('#valkpi').onclick = () => { statFilter = noCost ? 'No cost price' : 'All'; catFilter = 'All'; lotFilter = 'All'; go('stock'); $('#sg-p').click(); renderProducts(); };
   const smp = [...products.values()].some(p => p.sample) || sales.some(b => b.sample);
   $('#smpnote').style.display = smp ? 'block' : 'none';
