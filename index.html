@@ -1351,8 +1351,8 @@ function renderProducts() {
     (lotFilter === 'All' || normLot(p.lot) === lotFilter) &&
     (statFilter === 'All' || (statFilter === 'Low stock' ? isLowOnly(p) : statFilter === 'No cost price' ? !(num(p.cost) > 0) : isOut(p))) &&
     (!q || (p.name + ' ' + p.sku + ' ' + (p.colour || '') + ' ' + (p.fabric || '')).toLowerCase().includes(q))).sort((a, b) => a.sku.localeCompare(b.sku));
-  let pcs = 0, val = 0, inS = 0; for (const p of list) { const s = stock.get(p.sku) || 0; if (s <= 0) continue; inS++; pcs += s; val += s * num(p.cost); }
-  $('#ssum').textContent = list.length + ' products' + (inS < list.length ? ' (' + inS + ' in stock)' : '') + ' · ' + pcs.toLocaleString('en-IN') + ' pcs · ' + R0(val) + ' at cost';
+  let pcs = 0, val = 0; for (const p of list) { const s = Math.max(0, stock.get(p.sku) || 0); pcs += s; val += s * num(p.cost); }
+  $('#ssum').textContent = list.length + ' products · ' + pcs.toLocaleString('en-IN') + ' pieces · ' + R0(val) + ' at cost';
   $('#plist').innerHTML = list.length ? list.map(p => { const [t, c] = status(p); return '<button class="row" data-edit="' + esc(p.sku) + '">' + thumbHtml(p) + '<div class="grow"><div class="t">' + esc(p.name) + '</div><div class="s">' + esc(p.sku) + ' · ' + esc(p.size || '-') + (p.colour ? ' · ' + esc(p.colour) : '') + (p.fabric ? ' · ' + esc(p.fabric) : '') + (normLot(p.lot) ? ' · ' + esc(lotLabel(normLot(p.lot))) : '') + '</div></div><div class="r"><b>' + R0(num(p.price)) + '</b><br><span class="badge ' + c + '">' + esc(t) + '</span></div></button>'; }).join('')
     : '<div class="empty">' + (products.size ? 'No products match.' : 'No products yet. Tap “+ Product” to add your first one.') + '</div>';
   hydratePhotos($('#plist'));
@@ -2330,15 +2330,13 @@ function renderHome() {
   const ab = acctBalances();
   $('#acctmini').shtml = '<div><span><i style="background:' + ACCT_C.cash + '"></i>Cash in hand</span><b class="' + (ab.cash < 0 ? 'neg' : '') + '">' + signR0(ab.cash) + '</b></div><div><span><i style="background:' + ACCT_C.bank + '"></i>Bank account</span><b class="' + (ab.bank < 0 ? 'neg' : '') + '">' + signR0(ab.bank) + '</b></div><em aria-hidden="true">›</em>';
   /* kpis */
-  let value = 0, pcs = 0, low = 0, out = 0, mrp = 0, noCost = 0, smpV = 0, items = 0;
+  let value = 0, pcs = 0, low = 0, out = 0, mrp = 0, noCost = 0, smpV = 0;
   const asOf = r.to < todayStr() ? r.to : null, atEnd = asOf ? stockAt(asOf) : null;   // past period: stock at the end of it
   for (const pr of products.values()) {
-    if (asOf && openDate(pr) > asOf) continue;                         // not added yet on that date
-    const q = atEnd ? (atEnd.get(pr.sku) || 0) : (stock.get(pr.sku) || 0);
-    if (pr.sample) { if (q > 0) smpV += q * num(pr.cost); continue; }   // demo products don't count
-    if (q <= 0) { out++; continue; }                                    // out of stock: no value
-    if (q <= reorderOf(pr)) low++;
-    items++; value += q * num(pr.cost); mrp += q * num(pr.price); pcs += q; if (!(num(pr.cost) > 0)) noCost++;
+    const s = Math.max(0, atEnd ? (atEnd.get(pr.sku) || 0) : (stock.get(pr.sku) || 0));
+    if (pr.sample) { smpV += s * num(pr.cost); continue; }   // demo products don't count
+    value += s * num(pr.cost); mrp += s * num(pr.price); pcs += s; if (s > 0 && !(num(pr.cost) > 0)) noCost++;
+    if (isOut(pr)) out++; else if (isLowOnly(pr)) low++;
   }
   const sold = cur.bs.reduce((a, b) => a + num(b.qty), 0), gm = cur.bs.reduce((a, b) => a + billProfit(b), 0);
   const k = [
@@ -2346,8 +2344,8 @@ function renderHome() {
     ['Average bill', R0(cur.bs.length ? cur.bs.reduce((a, b) => a + num(b.total), 0) / cur.bs.length : 0), 'per customer'],
     ['Margin on goods', R0(gm), 'sales − product cost'],
     ['Expense entries', cur.es.length.toLocaleString('en-IN'), cur.es.length ? 'biggest: ' + (topOf(cur.es) || '-') : 'none yet'],
-    [asOf ? 'Stock value · ' + nice(asOf).slice(0, 6) : 'Stock value (cost)', R0(value), noCost ? '⚠ ' + noCost + ' item' + (noCost === 1 ? '' : 's') + ' without cost price' : pcs.toLocaleString('en-IN') + ' pcs in ' + items + ' in-stock item' + (items === 1 ? '' : 's') + ' · ' + R0(mrp) + ' at MRP'],
-    ['Low / out of stock', low + ' / ' + out, asOf ? 'on ' + nice(asOf).slice(0, 6) + ' · ' + (items + out) + ' products' : [...products.values()].filter(p => !p.sample).length + ' products']
+    [asOf ? 'Stock value · ' + nice(asOf).slice(0, 6) : 'Stock value (cost)', R0(value), noCost ? '⚠ ' + noCost + ' item' + (noCost === 1 ? '' : 's') + ' without cost price' : pcs.toLocaleString('en-IN') + ' pcs · ' + R0(mrp) + ' at selling price'],
+    ['Low / out of stock', low + ' / ' + out, products.size + ' products']
   ];
   $('#kpis').shtml = k.map(([l, v, s], n) => '<div class="kpi' + (n >= 4 ? ' tap' : '') + (n === 4 && noCost ? ' warnk' : '') + '"' + (n === 5 ? ' id="lowkpi" role="button" tabindex="0"' : n === 4 ? ' id="valkpi" role="button" tabindex="0"' : '') + '><span>' + l + '</span><b>' + v + '</b><small>' + esc(s) + '</small></div>').join('');
   $('#valkpi').onclick = () => { statFilter = noCost ? 'No cost price' : 'All'; catFilter = 'All'; lotFilter = 'All'; go('stock'); $('#sg-p').click(); renderProducts(); };
@@ -3275,7 +3273,7 @@ function stockLedger(from, to, lot, cat) {
     const b = (bal.get(m.sku) || 0) + m.inQ - m.outQ; bal.set(m.sku, b); period.push(Object.assign({}, m, {bal: b, p: r.p}));
   }
   const rows = [...row.values()].map(r => Object.assign(r, {close: r.open + r.added + r.inQ - r.sold})).sort((a, b) => a.p.sku.localeCompare(b.p.sku));
-  const tot = rows.reduce((a, r) => { a.open += r.open; a.added += r.added; a.inQ += r.inQ; a.sold += r.sold; a.close += r.close; a.openV += Math.max(0, r.open) * num(r.p.cost); a.closeV += Math.max(0, r.close) * num(r.p.cost); return a; }, {open: 0, added: 0, inQ: 0, sold: 0, close: 0, openV: 0, closeV: 0});
+  const tot = rows.reduce((a, r) => { a.open += r.open; a.added += r.added; a.inQ += r.inQ; a.sold += r.sold; a.close += r.close; a.openV += r.open * num(r.p.cost); a.closeV += r.close * num(r.p.cost); return a; }, {open: 0, added: 0, inQ: 0, sold: 0, close: 0, openV: 0, closeV: 0});
   return {rows, period, tot};
 }
 function ledgerForm() {
@@ -3305,7 +3303,7 @@ function ledgerForm() {
     try {
       const X = await loadXLSX(), wb = X.utils.book_new(), L = stockLedger(f, t, lot, cat), T = L.tot;
       const fromTxt = f === '0000-00-00' ? 'the start' : nice(f), title = 'Stock ledger ' + fromTxt + ' to ' + nice(t) + (lot !== 'All' ? ' · ' + lotLabel(lot) : '') + (cat !== 'All' ? ' · ' + cat : '');
-      const byCat = new Map(); for (const r of L.rows) { const c = byCat.get(r.p.category) || {open: 0, added: 0, inQ: 0, sold: 0, close: 0, closeV: 0}; c.open += r.open; c.added += r.added; c.inQ += r.inQ; c.sold += r.sold; c.close += r.close; c.closeV += Math.max(0, r.close) * num(r.p.cost); byCat.set(r.p.category, c); }
+      const byCat = new Map(); for (const r of L.rows) { const c = byCat.get(r.p.category) || {open: 0, added: 0, inQ: 0, sold: 0, close: 0, closeV: 0}; c.open += r.open; c.added += r.added; c.inQ += r.inQ; c.sold += r.sold; c.close += r.close; c.closeV += r.close * num(r.p.cost); byCat.set(r.p.category, c); }
       const sum = [[S.name || 'YAAL Clothing Brand'], [title], ['Downloaded ' + new Date().toLocaleString('en-IN') + (me ? ' by ' + (me.name || me.username) : '')], [],
         ['', 'Pieces', 'Value at cost (₹)'], ['Opening stock on ' + fromTxt, T.open, r2(T.openV)], ['+ New products added', T.added, ''], ['+ Stock in (purchases)', T.inQ, ''], ['− Sold', T.sold, ''], ['= Closing stock on ' + nice(t), T.close, r2(T.closeV)], [],
         ['By category', 'Opening', 'New products', 'Stock in', 'Sold', 'Closing', 'Closing value (₹)'], ...[...byCat.entries()].sort().map(([c, v]) => [c, v.open, v.added, v.inQ, v.sold, v.close, r2(v.closeV)]), [],
@@ -3313,7 +3311,7 @@ function ledgerForm() {
       const ws1 = X.utils.aoa_to_sheet(sum); ws1['!cols'] = [{wch: 34}, {wch: 12}, {wch: 14}, {wch: 10}, {wch: 8}, {wch: 10}, {wch: 16}];
       X.utils.book_append_sheet(wb, ws1, 'Summary');
       const led = L.rows.filter(r => r.open || r.added || r.inQ || r.sold || r.close).map(r => ({SKU: r.p.sku, Product: r.p.name, Category: r.p.category, Lot: normLot(r.p.lot), Size: r.p.size, 'Opening Qty': r.open, 'New Product Qty': r.added, 'Stock In': r.inQ, Sold: r.sold, 'Closing Qty': r.close,
-        'Cost Price': num(r.p.cost), 'Opening Value': r2(Math.max(0, r.open) * num(r.p.cost)), 'Closing Value': r2(Math.max(0, r.close) * num(r.p.cost)), 'Selling Price': num(r.p.price)}));
+        'Cost Price': num(r.p.cost), 'Opening Value': r2(r.open * num(r.p.cost)), 'Closing Value': r2(r.close * num(r.p.cost)), 'Selling Price': num(r.p.price)}));
       led.push({SKU: 'TOTAL', 'Opening Qty': T.open, 'New Product Qty': T.added, 'Stock In': T.inQ, Sold: T.sold, 'Closing Qty': T.close, 'Opening Value': r2(T.openV), 'Closing Value': r2(T.closeV)});
       const ws2 = X.utils.json_to_sheet(led); ws2['!cols'] = [{wch: 14}, {wch: 46}, {wch: 18}, {wch: 6}, {wch: 8}, {wch: 11}, {wch: 14}, {wch: 9}, {wch: 7}, {wch: 11}, {wch: 10}, {wch: 13}, {wch: 13}, {wch: 12}];
       X.utils.book_append_sheet(wb, ws2, 'Stock Ledger');
