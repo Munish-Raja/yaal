@@ -1120,7 +1120,7 @@ function renderTotals() {
 }
 $('#pq').addEventListener('input', renderPicker);
 $('#scanbtn').onclick = openScanner;
-$('#labelsbtn').onclick = () => labelsForm();
+$('#labelsbtn').onclick = () => { labelLot = null; labelCat = null; labelUseStock = true; labelsForm(); };
 $('#presults').addEventListener('click', e => { const b = e.target.closest('[data-add]'); if (b) addToCart(b.dataset.add); });
 $('#cart').addEventListener('click', e => {
   const t = e.target;
@@ -1977,19 +1977,26 @@ async function makeLabelsPdf(items, layoutKey) {
   }
   return {blob: pdf.output('blob'), count: n, pages: Math.ceil(n / per)};
 }
-let labelLot = null;
+let labelLot = null, labelCat = null, labelUseStock = true;
 function labelsForm(onlySku) {
-  const q = $('#sq').value.trim().toLowerCase(), lots = allLots();
+  const lots = allLots(), cats = [...new Set([...products.values()].map(p => p.category))].sort();
   if (labelLot == null) labelLot = lotFilter;
+  if (labelCat == null) labelCat = catFilter;
   if (labelLot !== 'All' && labelLot !== '' && !lots.includes(labelLot)) labelLot = 'All';
-  const list = onlySku ? [products.get(onlySku)].filter(Boolean) : [...products.values()].filter(p => (catFilter === 'All' || p.category === catFilter) && (sizeFilter === 'All' || String(p.size || '').trim() === sizeFilter) &&
+  const q = labelUseStock ? $('#sq').value.trim().toLowerCase() : '', sz = labelUseStock ? sizeFilter : 'All';
+  const list = onlySku ? [products.get(onlySku)].filter(Boolean) : [...products.values()].filter(p => (labelCat === 'All' || p.category === labelCat) && (sz === 'All' || String(p.size || '').trim() === sz) &&
     (labelLot === 'All' || normLot(p.lot) === labelLot) &&
     (!q || (p.name + ' ' + p.sku + ' ' + (p.colour || '')).toLowerCase().includes(q))).sort((a, b) => a.sku.localeCompare(b.sku));
-  if (!list.length && !(lots.length && !onlySku)) { toast('No products to label'); return; }
+  if (onlySku && !list.length) { toast('No products to label'); return; }
   let layout = 'a4-24'; try { layout = localStorage.getItem('yaal-label-layout') || layout; } catch {}
+  const cnt = l => [...products.values()].filter(p => normLot(p.lot) === l).length, none = [...products.values()].filter(p => !normLot(p.lot)).length;
   openSheet('<h2>Barcode labels</h2><p class="small mute" style="margin-top:-6px">Each label has the product name, size, price and a barcode of its SKU. Scan it on the New bill screen to add it to a bill.</p>' +
-    (onlySku || !lots.length ? '' : '<label for="lb-lot">Lot</label><select id="lb-lot"><option value="All"' + (labelLot === 'All' ? ' selected' : '') + '>All lots</option>' + lots.map(l => '<option value="' + esc(l) + '"' + (l === labelLot ? ' selected' : '') + '>' + esc(lotLabel(l)) + ' · ' + [...products.values()].filter(p => normLot(p.lot) === l).length + ' products</option>').join('') + '<option value=""' + (labelLot === '' ? ' selected' : '') + '>No lot</option></select>') +
-    (onlySku ? '' : '<p class="small mute" style="margin:6px 0 0">' + list.length + ' product' + (list.length === 1 ? '' : 's') + (catFilter !== 'All' ? ' · ' + esc(catFilter) : '') + (sizeFilter !== 'All' ? ' · size ' + esc(sizeFilter) : '') + (q ? ' · matching "' + esc(q) + '"' : '') + '</p>') +
+    (onlySku ? '' : '<div class="grid2"><div><label for="lb-lot">Lot number</label><select id="lb-lot"' + (lots.length ? '' : ' disabled') + '><option value="All"' + (labelLot === 'All' ? ' selected' : '') + '>All lots (' + products.size + ')</option>' +
+        lots.map(l => '<option value="' + esc(l) + '"' + (l === labelLot ? ' selected' : '') + '>' + esc(lotLabel(l)) + ' (' + cnt(l) + ')</option>').join('') + (lots.length ? '<option value=""' + (labelLot === '' ? ' selected' : '') + '>No lot (' + none + ')</option>' : '') + '</select></div>' +
+      '<div><label for="lb-cat">Category</label><select id="lb-cat"><option value="All">All categories</option>' + cats.map(c => '<option' + (c === labelCat ? ' selected' : '') + '>' + esc(c) + '</option>').join('') + '</select></div></div>' +
+      (lots.length ? '' : '<p class="small" style="color:#9A6B00;font-weight:600;margin:6px 0 0">No products have a lot number yet. Import the Lot 5 file again with this version of the app (it updates the same products and adds the lot), or type the lot in each product.</p>') +
+      '<p class="small mute" style="margin:6px 0 0"><b>' + list.length + ' product' + (list.length === 1 ? '' : 's') + '</b>' + (sz !== 'All' ? ' · size ' + esc(sz) : '') + (q ? ' · matching "' + esc(q) + '"' : '') + ((sz !== 'All' || q) ? ' <button class="linkbtn" type="button" id="lb-clear">Clear size/search</button>' : '') + '</p>') +
+    (list.length ? '' : '<div class="empty">No products in this lot and category.</div>') +
     '<label for="lb-layout">Label paper</label><select id="lb-layout">' + Object.entries(LABEL_LAYOUTS).map(([k, v]) => '<option value="' + k + '"' + (k === layout ? ' selected' : '') + '>' + esc(v.name) + '</option>').join('') + '</select>' +
     (onlySku ? '' : '<div class="btns" style="margin:12px 0 8px"><button class="btn" id="lb-stock">Copies = stock</button><button class="btn" id="lb-one">1 each</button><button class="btn" id="lb-none">Clear all</button></div>') +
     '<div class="list" id="lb-list" style="max-height:42vh;overflow:auto">' + list.map(p => { const s = Math.max(0, stock.get(p.sku) || 0); return '<div class="row"><div class="grow"><div class="t">' + esc(p.name) + '</div><div class="s">' + esc(p.sku) + ' · ' + esc(p.size || '') + ' · ' + s + ' in stock</div></div><div class="qty"><button data-ld="' + esc(p.sku) + '" aria-label="Less">−</button><input data-lq="' + esc(p.sku) + '" inputmode="numeric" value="' + (onlySku ? 1 : s) + '" aria-label="Copies"><button data-li="' + esc(p.sku) + '" aria-label="More">+</button></div></div>'; }).join('') + '</div>' +
@@ -1999,8 +2006,10 @@ function labelsForm(onlySku) {
   $('#lb-list').addEventListener('click', e => { const t = e.target, k = t.dataset.ld || t.dataset.li; if (!k) return; const i = document.querySelector('[data-lq="' + CSS.escape(k) + '"]'); i.value = Math.max(0, Math.round(num(i.value)) + (t.dataset.li ? 1 : -1)); sum(); });
   $('#lb-list').addEventListener('input', sum); $('#lb-layout').onchange = () => { try { localStorage.setItem('yaal-label-layout', $('#lb-layout').value); } catch {} sum(); };
   if (!onlySku) { $('#lb-stock').onclick = () => { inputs().forEach(i => i.value = Math.max(0, stock.get(i.dataset.lq) || 0)); sum(); }; $('#lb-one').onclick = () => { inputs().forEach(i => i.value = 1); sum(); }; $('#lb-none').onclick = () => { inputs().forEach(i => i.value = 0); sum(); }; }
-  $('#lb-cancel').onclick = () => { labelLot = null; closeSheet(); }; sum();
+  $('#lb-cancel').onclick = () => { labelLot = null; labelCat = null; labelUseStock = true; closeSheet(); }; sum();
   const ll = $('#lb-lot'); if (ll) ll.onchange = () => { labelLot = ll.value; labelsForm(); };
+  const lc = $('#lb-cat'); if (lc) lc.onchange = () => { labelCat = lc.value; labelsForm(); };
+  const lcl = $('#lb-clear'); if (lcl) lcl.onclick = () => { labelUseStock = false; labelsForm(); };
   $('#lb-go').onclick = async () => {
     const items = inputs().map(i => ({p: products.get(i.dataset.lq), copies: Math.max(0, Math.round(num(i.value)))})).filter(x => x.p && x.copies);
     if (!items.length) { toast('Set at least one label'); return; }
