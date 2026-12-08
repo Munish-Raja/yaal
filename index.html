@@ -609,6 +609,21 @@ a.btn.slim{text-decoration:none}
 .kpi.warnk small{color:var(--bad);font-weight:600}
 .kpi .kx{margin-top:6px;padding-top:6px;border-top:1px dashed var(--line);font-size:12.5px;color:var(--mute)}
 .kpi .kx b{display:inline;font-size:15px;color:var(--maroon2);font-variant-numeric:tabular-nums}
+/* flip tile: stock value / sale value */
+.kpi.flipk{background:none;border:0;padding:0;overflow:visible;perspective:1100px;box-shadow:none;-webkit-tap-highlight-color:transparent}
+.kpi.flipk::before{display:none}
+.kpi.flipk .fin{position:relative;height:100%;transform-style:preserve-3d;transition:transform .85s cubic-bezier(.22,.9,.24,1.08);will-change:transform}
+.kpi.flipk.on .fin{transform:rotateY(180deg)}
+.kpi.flipk .fface{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;height:100%;box-sizing:border-box;backface-visibility:hidden;-webkit-backface-visibility:hidden;position:relative;overflow:hidden;box-shadow:var(--sh1,0 1px 2px rgba(8,30,17,.1),0 10px 24px -14px rgba(8,30,17,.45))}
+.kpi.flipk .fface::before{content:"";position:absolute;inset:0 0 auto;height:40%;background:linear-gradient(180deg,rgba(255,255,255,.55),transparent);pointer-events:none}
+.kpi.flipk .fface>*{position:relative;z-index:1}
+.kpi.flipk .fback{position:absolute;inset:0;transform:rotateY(180deg);background:linear-gradient(135deg,#FFF7E2 0%,#F3E2B3 100%);border-color:#E2C985}
+.kpi.flipk .fback b{color:#7A5200}
+.kpi.flipk .fhint{display:block;font-style:normal;font-size:11px;color:#9A8452;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kpi.flipk .fhint .linkbtn{font-size:11px}
+.kpi.flipk:active .fin{transition-duration:.85s}
+@media(hover:hover){.kpi.flipk:hover{transform:none;box-shadow:none}.kpi.flipk:hover .fface{box-shadow:0 2px 3px rgba(8,30,17,.12),0 16px 34px -12px rgba(8,30,17,.5)}}
+@media(prefers-reduced-motion:reduce){.kpi.flipk .fin{transition:none}}
 </style>
 </head>
 <body class="locked">
@@ -2066,7 +2081,7 @@ function catColorMap() {
 }
 
 /* periods */
-let homePer = 'month';
+let homePer = 'month', valFlip = false;
 const PERIODS = [['month', 'This month'], ['last', 'Last month'], ['q', '3 months'], ['fy', 'This FY'], ['all', 'All time']];
 function perRange(per) {
   const n = new Date(), y = n.getFullYear(), m = n.getMonth();
@@ -2348,11 +2363,19 @@ function renderHome() {
     ['Average bill', R0(cur.bs.length ? cur.bs.reduce((a, b) => a + num(b.total), 0) / cur.bs.length : 0), 'per customer'],
     ['Margin on goods', R0(gm), 'sales − product cost'],
     ['Expense entries', cur.es.length.toLocaleString('en-IN'), cur.es.length ? 'biggest: ' + (topOf(cur.es) || '-') : 'none yet'],
-    [asOf ? 'Stock value · ' + nice(asOf).slice(0, 6) : 'Stock value', R0(value), items.toLocaleString('en-IN') + ' Items - ' + pcs.toLocaleString('en-IN') + ' pcs', 'Sale value ' + R0(mrp)],
+    [asOf ? 'Stock value · ' + nice(asOf).slice(0, 6) : 'Stock value', R0(value), items.toLocaleString('en-IN') + ' Items - ' + pcs.toLocaleString('en-IN') + ' pcs', R0(mrp)],
     ['Low / out of stock', low + ' / ' + out, asOf ? 'on ' + nice(asOf).slice(0, 6) + ' · ' + (items + out) + ' products' : [...products.values()].filter(p => !p.sample).length + ' products']
   ];
-  $('#kpis').shtml = k.map(([l, v, s, x], n) => '<div class="kpi' + (n >= 4 ? ' tap' : '') + (n === 4 && noCost ? ' warnk' : '') + '"' + (n === 5 ? ' id="lowkpi" role="button" tabindex="0"' : n === 4 ? ' id="valkpi" role="button" tabindex="0"' : '') + '><span>' + l + '</span><b>' + v + '</b><small>' + esc(s) + '</small>' + (x ? '<div class="kx">' + esc(x.split(' ₹')[0]) + ' <b>₹' + esc(x.split(' ₹')[1] || '') + '</b></div>' : '') + '</div>').join('');
-  $('#valkpi').onclick = () => { statFilter = noCost ? 'No cost price' : 'All'; catFilter = 'All'; lotFilter = 'All'; go('stock'); $('#sg-p').click(); renderProducts(); };
+  const sv = k[4], svMargin = mrp ? Math.round((mrp - value) / mrp * 100) : 0;
+  const flipTile = '<div class="kpi tap flipk' + (valFlip ? ' on' : '') + (noCost ? ' warnk' : '') + '" id="valkpi" role="button" tabindex="0" aria-pressed="' + valFlip + '" aria-label="Stock value ' + esc(sv[1]) + ', sale value ' + esc(sv[3]) + '. Tap to flip">' +
+    '<div class="fin"><div class="fface ffront"><span>' + sv[0] + '</span><b>' + sv[1] + '</b><small>' + esc(sv[2]) + '</small><em class="fhint">⟲ Tap for sale value</em></div>' +
+    '<div class="fface fback"><span>Sale value' + (asOf ? ' · ' + nice(asOf).slice(0, 6) : '') + '</span><b>' + sv[3] + '</b><small>' + esc(sv[2]) + '</small><em class="fhint">Margin ' + svMargin + '% · <button type="button" class="linkbtn" id="valgo">Open stock ›</button></em></div></div></div>';
+  $('#kpis').shtml = k.map(([l, v, s, x], n) => n === 4 ? flipTile : '<div class="kpi' + (n >= 4 ? ' tap' : '') + (n === 4 && noCost ? ' warnk' : '') + '"' + (n === 5 ? ' id="lowkpi" role="button" tabindex="0"' : n === 4 ? ' id="valkpi" role="button" tabindex="0"' : '') + '><span>' + l + '</span><b>' + v + '</b><small>' + esc(s) + '</small>' + (x ? '<div class="kx">' + esc(x.split(' ₹')[0]) + ' <b>₹' + esc(x.split(' ₹')[1] || '') + '</b></div>' : '') + '</div>').join('');
+  $('#valkpi').onclick = e => {
+    if (e.target.closest('#valgo')) { statFilter = noCost ? 'No cost price' : 'All'; catFilter = 'All'; lotFilter = 'All'; go('stock'); $('#sg-p').click(); renderProducts(); return; }
+    valFlip = !valFlip; const t = $('#valkpi'); t.classList.toggle('on', valFlip); t.setAttribute('aria-pressed', valFlip);
+  };
+  $('#valkpi').onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('#valkpi').click(); } };
   const smp = [...products.values()].some(p => p.sample) || sales.some(b => b.sample);
   $('#smpnote').style.display = smp ? 'block' : 'none';
   $('#smpnote').shtml = '<b>Sample data is still in the app</b>' + (smpV ? ' (' + R0(smpV) + ' of demo stock, left out of the stock value above)' : '') + '. Demo bills still count in sales. ' + (isAdmin() ? '<button class="linkbtn" id="smpgo" type="button">Remove sample data</button>' : 'Ask the owner to remove it in Settings.');
